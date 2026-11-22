@@ -1,3 +1,4 @@
+import MissingSales from './MissingSales.jsx';
 import {periodRecords,performance as salesPerformance} from './overviewModel.js';
 import ShiftReview from './ShiftReview.jsx';
 import PriceSettings from './PriceSettings.jsx';
@@ -33,7 +34,7 @@ import {
   fetchStock, updateStockItem,
   fetchOrders, fetchUnfinishedOrders, fetchUnreturnedPipes, insertOrder, markOrderDelivered, returnOrderPipe, deleteOrder, cancelOrder,
   fetchExpenses, saveExpenseRecord, deleteExpenseRecord, transitionExpense,
-  fetchFinanceJournal, saveFinancePartners, addFinanceTransaction, addManualSale, setFinanceLock,
+  fetchFinanceJournal, saveFinancePartners, addFinanceTransaction, addManualSale, updateManualSale, deleteManualSale, setFinanceLock,
   fetchOrdersByDateRange, fetchSessionDates,
 } from "./db";
 import { persistSale, syncPendingSales, syncRetryDelay } from "./salePersistence.js";
@@ -144,7 +145,7 @@ function TabIcon({ name, active }) {
   return <svg {...common}><circle cx="12" cy="8" r="3.2" /><path d="M5.5 21v-2.2a6.5 6.5 0 0 1 13 0V21M4 21h16" /></svg>;
 }
 
-function FinancePanel({ users, stock, expenses, allExpenses, onExpenseStatus, revenue, recordedRevenue, journal, periodLabel, dateFrom, dateTo, isAdmin, currentUserId, canViewReceipts, onExpense, onExpenseUpdate, onExpenseDelete, onManualSale, onTransaction }) {
+function FinancePanel({ users, stock, expenses, allExpenses, onExpenseStatus, revenue, recordedRevenue, journal, periodLabel, dateFrom, dateTo, isAdmin, currentUserId, canViewReceipts, onExpense, onExpenseUpdate, onExpenseDelete, onManualSale, onManualSaleUpdate, onManualSaleDelete, onTransaction }) {
   const [entry, setEntry] = useState({ kind: "reimbursement", profileId: "", amount: "", description: "", date: localToday() });
   const [spend, setSpend] = useState({ category: "Transport", description: "", paidBy: "", amount: "", date: localToday(), stockKey: "", stockQuantity: "" });
   const [expenseSaving, setExpenseSaving] = useState(false);
@@ -294,6 +295,8 @@ function FinancePanel({ users, stock, expenses, allExpenses, onExpenseStatus, re
         <div className="finance-form-actions expense-save-actions"><button onClick={()=>{setReceipt(null);setActiveAction(null);}} style={{...styles.copyBtn,flex:1}}>Cancel</button><button onClick={submitExpense} style={{...styles.addUserBtn,flex:2}}>{expenseSaving ? 'Saving…' : 'Save expense'}</button></div>
       </fieldset>
     </div>}
+
+    {isAdmin && <MissingSales sales={manualSales} today={localToday()} lockedThrough={journal.lockedThrough} onUpdate={onManualSaleUpdate} onDelete={onManualSaleDelete}/>}
 
     {isAdmin && activeAction === "manual_sale" && <div className="expand-down missing-sale-card finance-form-card" style={{ ...card, border: "1px solid rgba(37,99,235,0.18)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><strong style={{ fontSize: 14, color: "#0a0a0a" }}>Add missing sale</strong><span style={{ fontSize: 8, fontWeight: 900, color: "#0a0a0a", background: "#ece8df", borderRadius: 99, padding: "3px 7px" }}>MANAGEMENT</span></div>
@@ -1277,6 +1280,14 @@ export default function App() {
                     const saved = await addManualSale(sale);
                     if (saved) setFinanceJournal(current => ({ ...current, manualSales: [saved, ...(current.manualSales ?? [])] }));
                     return !!saved;
+                  }}
+                  onManualSaleUpdate={async sale => {
+                    const saved=await updateManualSale(sale);
+                    setFinanceJournal(current=>({...current,manualSales:current.manualSales.map(row=>row.id===saved.id?saved:row)}));
+                  }}
+                  onManualSaleDelete={async id => {
+                    await deleteManualSale(id);
+                    setFinanceJournal(current=>({...current,manualSales:current.manualSales.filter(row=>row.id!==id)}));
                   }}
                   onTransaction={async transaction => {
                     const saved = await addFinanceTransaction(transaction);

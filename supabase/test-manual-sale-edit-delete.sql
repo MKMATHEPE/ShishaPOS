@@ -1,0 +1,23 @@
+begin;
+update public.pos_finance_settings set locked_through=null where id=true;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b6c7465a-0d19-45f9-9650-10cd76c6a9db',true);
+insert into public.pos_manual_sales(id,sale_date,amount,payment,description,reason) values(-998877,current_date,10,'cash','rollback-test','rollback-test');
+update public.pos_manual_sales set amount=20 where id=-998877;
+do $$begin if (select amount from public.pos_manual_sales where id=-998877)<>20 then raise exception 'Admin update failed'; end if; end$$;
+select set_config('request.jwt.claim.sub','9bdb4a6a-8790-4ed0-9b70-469c43634bc4',true);
+do $$declare n integer; begin update public.pos_manual_sales set amount=30 where id=-998877; get diagnostics n=row_count; if n<>0 then raise exception 'Manager update allowed'; end if; delete from public.pos_manual_sales where id=-998877; get diagnostics n=row_count; if n<>0 then raise exception 'Manager delete allowed'; end if; end$$;
+select set_config('request.jwt.claim.sub','b6c7465a-0d19-45f9-9650-10cd76c6a9db',true);
+reset role;
+update public.pos_finance_settings set locked_through=current_date where id=true;
+set local role authenticated;
+do $$begin
+ begin update public.pos_manual_sales set sale_date=current_date+1 where id=-998877; raise exception 'Lock failed'; exception when raise_exception then if sqlerrm='Lock failed' then raise; end if; end;
+ begin delete from public.pos_manual_sales where id=-998877; raise exception 'Lock failed'; exception when raise_exception then if sqlerrm='Lock failed' then raise; end if; end;
+end$$;
+reset role;
+update public.pos_finance_settings set locked_through=null where id=true;
+set local role authenticated;
+delete from public.pos_manual_sales where id=-998877;
+do $$begin if exists(select 1 from public.pos_manual_sales where id=-998877) then raise exception 'Admin delete failed'; end if; end$$;
+rollback;

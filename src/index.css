@@ -1381,3 +1381,11 @@ html[data-theme="dark"] .shift-review .review-matched { color: #99c7a0; }
 @media (max-width: 540px) {
  .finance-summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+.missing-sales-history { margin-block: 12px; }
+.missing-sale-row { padding: 12px 0; border-top: 1px solid var(--border, #444); }
+.missing-sale-row-heading { display: flex; justify-content: space-between; gap: 12px; }
+.missing-sale-row p { margin: 5px 0; font-size: 13px; opacity: .8; }
+.missing-sale-editor { border: 0; padding: 10px 0; display: grid; gap: 10px; min-width: 0; }
+.missing-sale-editor label { display: grid; gap: 4px; font-size: 13px; }
+.missing-sale-editor input, .missing-sale-editor select { width: 100%; box-sizing: border-box; }

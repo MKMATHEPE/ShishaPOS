@@ -283,6 +283,20 @@ export async function addManualSale(sale) {
   return { id: data.id, date: data.sale_date, amount: Number(data.amount), payment: data.payment, description: data.description, reason: data.reason, createdAt: data.created_at }
 }
 
+export async function updateManualSale(sale) {
+  if (!ok()) throw new Error('Connect before editing a missing sale.');
+  const {data,error}=await supabase.from('pos_manual_sales').update({sale_date:sale.date,amount:sale.amount,payment:sale.payment,description:sale.description,reason:sale.reason}).eq('id',sale.id).select().single();
+  if(error) throw new Error(error.message);
+  return {id:data.id,date:data.sale_date,amount:Number(data.amount),payment:data.payment,description:data.description,reason:data.reason,createdAt:data.created_at};
+}
+
+export async function deleteManualSale(id) {
+  if (!ok()) throw new Error('Connect before deleting a missing sale.');
+  const {data,error}=await supabase.from('pos_manual_sales').delete().eq('id',id).select('id').single();
+  if(error) throw new Error(error.message);
+  return data.id;
+}
+
 export async function saveFinancePartners(partners, expectedPartners) {
   if (!ok()) throw new Error('Connect before saving partner settings.');
   const {data,error}=await supabase.rpc('configure_pos_profit_partners',{partners,expected_partners:expectedPartners});
