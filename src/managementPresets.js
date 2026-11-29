@@ -1,6 +1,6 @@
-import {zaDay} from './overviewModel.js';
+import {tradingDay} from './tradingDay.js';
 export function presetRange(preset, now = new Date()) {
-  const to=zaDay(now), start=new Date(`${to}T00:00:00Z`);
+  const to=tradingDay(now), start=new Date(`${to}T00:00:00Z`);
   if(preset==='Yesterday') {start.setUTCDate(start.getUTCDate()-1);const day=start.toISOString().slice(0,10);return {from:day,to:day};}
   if(preset==='7 Days') start.setUTCDate(start.getUTCDate()-6);
   if(preset==='Month') start.setUTCDate(1);

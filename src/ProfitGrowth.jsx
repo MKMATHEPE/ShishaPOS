@@ -1,3 +1,4 @@
+import {tradingBounds} from './tradingDay.js';
 import { useEffect,useState } from 'react';
 import {profitDays,profitMonths} from './salesPerformanceModel.js';
 import {periodDays,periodRecords,zaDay} from './overviewModel.js';
@@ -14,7 +15,7 @@ export default function ProfitGrowth({month,expenses,manualSales,measure='profit
   const from=ranges[2].from,to=ranges[0].to;
   useEffect(()=>{
     let active=true;
-    fetchOrdersByDateRange(`${from}T00:00:00+02:00`,`${to}T23:59:59.999+02:00`).then(orders=>{
+    fetchOrdersByDateRange(tradingBounds(from,to).from,tradingBounds(from,to).to).then(orders=>{
       if(active)setHistory({month,orders,error:orders===null});
     }).catch(()=>{if(active)setHistory({month,orders:null,error:true});});
     return ()=>{active=false;};

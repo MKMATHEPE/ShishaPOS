@@ -1,8 +1,9 @@
+import {tradingDay} from './tradingDay.js';
 import { zaDay } from './overviewModel.js';
 export function salesDays(orders,days) {
   const totals=new Map(days.map(date=>[date,{date,revenue:0,orders:0}]));
   for(const order of orders) {
-    const row=totals.get(zaDay(order.time));
+    const row=totals.get(tradingDay(order.time));
     if(row){row.revenue+=Number(order.price);row.orders++;}
   }
   return [...totals.values()];

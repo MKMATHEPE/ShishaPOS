@@ -7,7 +7,7 @@ test('comparison preserves weekdays without overlapping the selected range',()=>
 });
 test('filters by Johannesburg dates and hours and excludes cancellations and offline drafts',()=>{
  const orders=[{time:'2026-10-12T22:30:00Z',price:170},{time:'2026-10-13T09:00:00Z',price:120},{time:'2026-10-13T09:00:00Z',price:170,status:'cancelled'},{time:'2026-10-13T09:00:00Z',price:170,pendingSync:true}];
- assert.equal(periodRecords(orders,'2026-10-13','2026-10-13').length,2);
+ assert.equal(periodRecords(orders,'2026-10-13','2026-10-13').length,1);
  assert.deepEqual(performance(periodRecords(orders,'2026-10-13','2026-10-13','10:00','12:00')),{revenue:120,orders:1,average:120});
 });
 test('empty periods have defined averages and comparisons never divide by zero',()=>{
@@ -17,8 +17,8 @@ test('empty periods have defined averages and comparisons never divide by zero',
 });
 
 test('single-pass charts preserve revenue, empty days and all overnight hours',()=>{
- const result=chartTotals([{time:'2026-10-12T22:30:00Z',price:170},{time:'2026-10-13T19:00:00Z',price:120}],['2026-10-13','2026-10-14']);
- assert.deepEqual(result.values,[290,0]);
+ const result=chartTotals([{time:'2026-10-12T22:30:00Z',price:170},{time:'2026-10-13T19:00:00Z',price:120}],['2026-10-12','2026-10-13','2026-10-14']);
+ assert.deepEqual(result.values,[170,120,0]);
  assert.equal(result.hours[0].count,1);
  assert.equal(result.hours[10].count,1);
  assert.equal(result.hours.reduce((sum,h)=>sum+h.count,0),2);

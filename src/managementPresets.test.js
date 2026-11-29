@@ -17,6 +17,6 @@ test('custom dates or hours remove the preset highlight',()=>{
  assert.equal(presetIsActive('Today','Today','2026-10-15','2026-10-15','10:00','23:59',now),false);
 });
 test('uses Johannesburg date across UTC midnight and month boundaries',()=>{
- assert.deepEqual(presetRange('Yesterday',new Date('2026-10-31T22:30:00Z')),{from:'2026-10-31',to:'2026-10-31'});
+ assert.deepEqual(presetRange('Yesterday',new Date('2026-10-31T22:30:00Z')),{from:'2026-10-30',to:'2026-10-30'});
  assert.deepEqual(presetRange('7 Days',new Date('2026-11-03T12:00:00Z')),{from:'2026-10-28',to:'2026-11-03'});
 });

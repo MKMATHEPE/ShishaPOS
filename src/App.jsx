@@ -1,3 +1,4 @@
+import {tradingDay,tradingBounds} from './tradingDay.js';
 import MissingSales from './MissingSales.jsx';
 import {periodRecords,performance as salesPerformance} from './overviewModel.js';
 import ShiftReview from './ShiftReview.jsx';
@@ -460,17 +461,22 @@ export default function App() {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [currentTime, setCurrentTime] = useState(() => formatTime(new Date()));
   const [currentMinute, setCurrentMinute] = useState(() => Date.now());
+  const workingDay=tradingDay(currentMinute);
+  const [managementPreset, setManagementPreset] = useState("Today");
+  const [managementDateFrom, setManagementDateFrom] = useState(tradingDay);
+  const [managementDateTo, setManagementDateTo] = useState(tradingDay);
   useEffect(() => {
+    let lastDay=tradingDay();
     const id = setInterval(() => {
       const now = new Date();
+      const nextDay=tradingDay(now);
+      if(nextDay!==lastDay && managementPreset==="Today"){setManagementDateFrom(nextDay);setManagementDateTo(nextDay);}
+      lastDay=nextDay;
       setCurrentTime(formatTime(now));
       setCurrentMinute(now.getTime());
     }, 60000);
     return () => clearInterval(id);
-  }, []);
-  const [managementPreset, setManagementPreset] = useState("Today");
-  const [managementDateFrom, setManagementDateFrom] = useState(localToday);
-  const [managementDateTo, setManagementDateTo] = useState(localToday);
+  }, [managementPreset]);
   const [managementTimeFrom, setManagementTimeFrom] = useState("00:00");
   const [managementTimeTo, setManagementTimeTo] = useState("23:59");
   const [managementOrders, setManagementOrders] = useState([]);
@@ -638,7 +644,7 @@ export default function App() {
       }
     }
     runBackgroundTask(refresh, "tab_refresh_failed", recordDiagnostic);
-  }, [activeTab]); // eslint-disable-line
+  }, [activeTab,workingDay]); // eslint-disable-line
 
   // Keep manager-facing sales views current while staff are taking orders.
   useEffect(() => {
@@ -678,7 +684,7 @@ export default function App() {
       const dates = await fetchSessionDates();
       if (dates) setSessionDates(dates);
     }, "session_dates_failed", recordDiagnostic);
-  }, [activeTab]); // eslint-disable-line
+  }, [activeTab,workingDay]); // eslint-disable-line
 
   useEffect(() => {
     if (!["stock", "management"].includes(activeTab) || !supabase) return;
@@ -693,14 +699,13 @@ export default function App() {
 
   // Fetch orders when the management date/time range changes
   useEffect(() => {
-    const todayStr = localToday();
+    const todayStr = workingDay;
     if (managementDateFrom === todayStr && managementDateTo === todayStr) {
       return; // today is filtered client-side from live orders
     }
     if (!supabase) return;
     const loadingTimer = setTimeout(() => setManagementLoading(true), 0);
-    const from = new Date(`${managementDateFrom}T${managementTimeFrom}:00`).toISOString();
-    const to   = new Date(`${managementDateTo}T${managementTimeTo}:59`).toISOString();
+    const {from,to}=tradingBounds(managementDateFrom,managementDateTo);
     let alive = true;
     runBackgroundTask(async () => {
       try {
@@ -713,7 +718,7 @@ export default function App() {
       }
     }, "management_history_failed", recordDiagnostic);
     return () => { alive = false; clearTimeout(loadingTimer); };
-  }, [managementDateFrom, managementDateTo, managementTimeFrom, managementTimeTo]);
+  }, [managementDateFrom, managementDateTo, managementTimeFrom, managementTimeTo,workingDay]);
 
   const pendingSales = orders.filter(order => order.pendingSync);
   const offlineEstimate = estimatedStock(stock, pendingSales);
@@ -868,8 +873,9 @@ export default function App() {
     if (remoteStock) setStock(remoteStock);
   }, []);
 
-  const currentOrders = orders.filter((o) => o.status !== "delivered");
-  const deliveredOrders = orders.filter((o) => o.status === "delivered");
+  const workingOrders = orders.filter(o=>tradingDay(o.time)===workingDay);
+  const currentOrders = workingOrders.filter((o) => o.status !== "delivered");
+  const deliveredOrders = workingOrders.filter((o) => o.status === "delivered");
   const pipesOut = deliveredOrders.filter((o) => o.type === "full" && !o.pipeReturned).length
     + unreturnedPipes.filter((oldOrder) => !orders.some((order) => order.id === oldOrder.id)).length;
 
@@ -881,12 +887,12 @@ export default function App() {
     { card: 0, cash: 0 }
   );
 
-  const flavourCounts = orders.reduce((acc, o) => {
+  const flavourCounts = workingOrders.reduce((acc, o) => {
     acc[o.flavour.id] = (acc[o.flavour.id] || 0) + 1;
     return acc;
   }, {});
 
-  const todayLabel = new Date().toLocaleDateString("en-ZA", {
+  const todayLabel = new Date(`${workingDay}T12:00:00+02:00`).toLocaleDateString("en-ZA", {
     weekday: "short",
     day: "2-digit",
     month: "short",
@@ -895,7 +901,7 @@ export default function App() {
   const isAdmin = activeUser?.role === "Admin";
   const canViewAllOrders = activeUser?.role === "Admin" || activeUser?.role === "Manager";
   const matchingOrders = ordersView === "Preparing"
-    ? (canViewAllOrders ? managerCurrentOrders : currentOrders)
+    ? (canViewAllOrders ? managerCurrentOrders.filter(o=>tradingDay(o.time)===workingDay) : currentOrders)
     : ordersView === "Return Pipes"
       ? [...unreturnedPipes, ...deliveredOrders.filter((o) => o.type === "full" && !o.pipeReturned)]
       : deliveredOrders;
@@ -1184,18 +1190,9 @@ export default function App() {
           )}
 
           {visibleTab === "management" && (() => {
-            const todayStr = localToday();
+            const todayStr = workingDay;
             const isViewingToday = managementDateFrom === todayStr && managementDateTo === todayStr;
-            const [ffh, ffm] = managementTimeFrom.split(":").map(Number);
-            const [fth, ftm] = managementTimeTo.split(":").map(Number);
-            const fromMin = ffh * 60 + ffm;
-            const toMin   = fth * 60 + ftm;
-            const displayOrders = isViewingToday ? orders.filter(o => {
-                  const t = o.time instanceof Date ? o.time : new Date(o.time);
-                  const m = t.getHours() * 60 + t.getMinutes();
-                  return m >= fromMin && m <= toMin;
-                })
-              : managementOrders;
+            const displayOrders = periodRecords(isViewingToday?orders:managementOrders,managementDateFrom,managementDateTo,managementTimeFrom,managementTimeTo);
             const displayTotals = displayOrders.reduce((acc, o) => {
               acc.gross += o.price;
               if (o.payment === "card") acc.card += o.price; else acc.cash += o.price;

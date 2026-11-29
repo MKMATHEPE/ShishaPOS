@@ -1,13 +1,9 @@
+import {tradingDay,tradingBounds} from './tradingDay.js';
 import { cacheSellingData } from './sellingCache.js';
 import { salePayload } from './salePersistence.js'
 import { supabase } from './supabase'
 
 const ok = () => !!supabase
-
-function localDateStr() {
-  const d = new Date();
-  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
-}
 
 // ── Users ─────────────────────────────────────────────
 export async function fetchUsers() {
@@ -59,12 +55,13 @@ export async function updateStockItem(item) {
 // ── Orders ────────────────────────────────────────────
 export async function fetchOrders(shiftId = null) {
   if (!ok()) return null
-  const today = localDateStr()
+  const today = tradingDay()
   let query = supabase
     .from('pos_orders')
     .select('*')
     .order('time', { ascending: true })
-  query = shiftId ? query.eq('shift_id', shiftId) : query.eq('session_date', today)
+  const bounds=tradingBounds(today)
+  query = shiftId ? query.eq('shift_id', shiftId) : query.gte('time',bounds.from).lt('time',bounds.until)
   const { data, error } = await query
   if (error) { console.error('fetchOrders', error); return null }
   return data.map(r => ({
@@ -99,14 +96,14 @@ export async function fetchUnfinishedOrders() {
 
 export async function fetchUnreturnedPipes() {
   if (!ok()) return null
-  const today = localDateStr()
+  const today = tradingDay()
   const { data, error } = await supabase
     .from('pos_orders')
     .select('*')
     .eq('type', 'full')
     .eq('status', 'delivered')
     .eq('pipe_returned', false)
-    .neq('session_date', today)
+    .lt('time', tradingBounds(today).from)
     .order('time', { ascending: true })
   if (error) { console.error('fetchUnreturnedPipes', error); return null }
   return data.map(r => ({

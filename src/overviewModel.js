@@ -1,3 +1,4 @@
+import {tradingDay} from './tradingDay.js';
 const DAY = 86400000;
 const dayFormatter = new Intl.DateTimeFormat('en-CA', {timeZone:'Africa/Johannesburg',year:'numeric',month:'2-digit',day:'2-digit'});
 const timeFormatter = new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Johannesburg',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -15,7 +16,7 @@ export function previousPeriod(from,to) {
 export function periodRecords(records,from,to,timeFrom='00:00',timeTo='23:59') {
   return records.filter(row=>{
     if(['cancelled','canceled'].includes(row.status)||row.pendingSync) return false;
-    const day=zaDay(row.time);
+    const day=row.price!==undefined?tradingDay(row.time):zaDay(row.time);
     const time=zaTime(row.time);
     return day>=from&&day<=to&&time>=timeFrom&&time<=timeTo;
   });
@@ -34,7 +35,7 @@ export function chartTotals(orders, days) {
   const daily = new Map();
   const hours = Array.from({length:12},(_,index)=>({hour:index*2,count:0}));
   for (const order of orders) {
-    const day=zaDay(order.time);
+    const day=tradingDay(order.time);
     daily.set(day,(daily.get(day)??0)+Number(order.price));
     hours[Math.floor(Number(zaTime(order.time).slice(0,2))/2)].count++;
   }

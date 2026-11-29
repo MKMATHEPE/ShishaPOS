@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {salesDays,salesInsights} from './salesPerformanceModel.js';
 test('daily sales use South African dates and include zero-sale days',()=>{
  const rows=salesDays([{time:'2026-10-17T23:30:00Z',price:170},{time:'2026-10-18T10:00:00Z',price:120}],['2026-10-17','2026-10-18']);
- assert.deepEqual(rows,[{date:'2026-10-17',revenue:0,orders:0},{date:'2026-10-18',revenue:290,orders:2}]);
+ assert.deepEqual(rows,[{date:'2026-10-17',revenue:170,orders:1},{date:'2026-10-18',revenue:120,orders:1}]);
  assert.equal(salesInsights(rows,'revenue').average,145);
  assert.equal(salesInsights(rows,'orders').average,1);
 });
