@@ -1,3 +1,4 @@
+import {pipeReturns} from './pipeReturns.js';
 import {tradingDay,tradingBounds} from './tradingDay.js';
 import MissingSales from './MissingSales.jsx';
 import {periodRecords,performance as salesPerformance} from './overviewModel.js';
@@ -347,6 +348,7 @@ export default function App() {
   const [orders, setOrders] = useState([]);
   const [managerCurrentOrders, setManagerCurrentOrders] = useState([]);
   const [unreturnedPipes, setUnreturnedPipes] = useState([]);
+  const [returnPeriod,setReturnPeriod] = useState("current");
   const [prices, setPrices] = useState(() => readSellingCache()?.prices ?? DEFAULT_PRICES);
   useEffect(()=>{cacheSellingData({prices});},[prices]);
   const [dbReady, setDbReady] = useState(false);
@@ -876,8 +878,8 @@ export default function App() {
   const workingOrders = orders.filter(o=>tradingDay(o.time)===workingDay);
   const currentOrders = workingOrders.filter((o) => o.status !== "delivered");
   const deliveredOrders = workingOrders.filter((o) => o.status === "delivered");
-  const pipesOut = deliveredOrders.filter((o) => o.type === "full" && !o.pipeReturned).length
-    + unreturnedPipes.filter((oldOrder) => !orders.some((order) => order.id === oldOrder.id)).length;
+  const returnGroups=pipeReturns(orders,unreturnedPipes,currentMinute);
+  const pipesOut = returnGroups.total;
 
   const deliveredPaymentCounts = deliveredOrders.reduce(
     (acc, o) => {
@@ -903,7 +905,7 @@ export default function App() {
   const matchingOrders = ordersView === "Preparing"
     ? (canViewAllOrders ? managerCurrentOrders.filter(o=>tradingDay(o.time)===workingDay) : currentOrders)
     : ordersView === "Return Pipes"
-      ? [...unreturnedPipes, ...deliveredOrders.filter((o) => o.type === "full" && !o.pipeReturned)]
+      ? returnGroups[returnPeriod]
       : deliveredOrders;
   const { items: queueOrders, page: safePage, totalPages: totalDeliveredPages } = orderPage(matchingOrders, deliveredPage);
 
@@ -1141,8 +1143,13 @@ export default function App() {
                 ))}
               </div>
 
+              {ordersView === "Return Pipes" && <div className="pipe-return-periods" role="group" aria-label="Pipe return working day">
+                <button type="button" aria-pressed={returnPeriod==='current'} onClick={()=>{setReturnPeriod('current');setDeliveredPage(0);}}>This working day · {returnGroups.current.length}</button>
+                <button type="button" aria-pressed={returnPeriod==='earlier'} onClick={()=>{setReturnPeriod('earlier');setDeliveredPage(0);}}>Earlier working days · {returnGroups.earlier.length}</button>
+                <small>7am cutoff · South African time</small>
+              </div>}
               <div ref={ordersListRef} className="pagination-list-target" style={styles.deliveredList}>
-                {queueOrders.length === 0 && <div style={styles.emptyState}>Nothing in {ordersView.toLowerCase()}</div>}
+                {queueOrders.length === 0 && <div style={styles.emptyState}>{ordersView === "Return Pipes" ? `No pipes to return for ${returnPeriod==='current'?'this working day':'earlier working days'}` : `Nothing in ${ordersView.toLowerCase()}`}</div>}
                 {queueOrders.map((o, i) => {
                   const orderedAt = o.time instanceof Date ? o.time : new Date(o.time);
                   const elapsed = Math.max(0, Math.floor((currentMinute - orderedAt.getTime()) / 60000));

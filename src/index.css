@@ -1389,3 +1389,8 @@ html[data-theme="dark"] .shift-review .review-matched { color: #99c7a0; }
 .missing-sale-editor { border: 0; padding: 10px 0; display: grid; gap: 10px; min-width: 0; }
 .missing-sale-editor label { display: grid; gap: 4px; font-size: 13px; }
 .missing-sale-editor input, .missing-sale-editor select { width: 100%; box-sizing: border-box; }
+
+.pipe-return-periods { display:flex; flex-wrap:wrap; gap:6px; padding:8px 0; }
+.pipe-return-periods button { border:1px solid var(--cp-line); border-radius:10px; background:var(--cp-card); color:var(--cp-ink); padding:8px 10px; font:600 12px Arial,sans-serif; cursor:pointer; }
+.pipe-return-periods button[aria-pressed="true"] { background:var(--cp-ink); color:var(--cp-card); }
+.pipe-return-periods small { flex-basis:100%; color:var(--cp-muted); font-size:11px; }
