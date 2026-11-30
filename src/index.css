@@ -1394,3 +1394,23 @@ html[data-theme="dark"] .shift-review .review-matched { color: #99c7a0; }
 .pipe-return-periods button { border:1px solid var(--cp-line); border-radius:10px; background:var(--cp-card); color:var(--cp-ink); padding:8px 10px; font:600 12px Arial,sans-serif; cursor:pointer; }
 .pipe-return-periods button[aria-pressed="true"] { background:var(--cp-ink); color:var(--cp-card); }
 .pipe-return-periods small { flex-basis:100%; color:var(--cp-muted); font-size:11px; }
+
+.busy-hours-caption { color:var(--cp-muted); font-size:12px; }
+.busy-hours-peak { display:flex; align-items:center; gap:6px; margin:10px 0 6px; font-size:12px; font-weight:600; }
+.busy-hours-peak i { width:7px; height:7px; border-radius:50%; background:#36ba72; flex-shrink:0; }
+.busy-hours-scroll { overflow-x:auto; padding-top:24px; scrollbar-width:thin; }
+.busy-hours-chart { display:grid; grid-template-columns:repeat(24,minmax(23px,1fr)); gap:4px; min-width:644px; padding:0 5px; }
+.busy-hours-chart .busy-hour { display:flex; flex-direction:column; align-items:center; min-width:0; margin:0; padding:0; border:0; border-radius:0; background:transparent; color:var(--cp-ink); cursor:pointer; font-family:Arial,sans-serif; box-shadow:none; }
+.busy-hour-track { display:flex; align-items:flex-end; justify-content:center; height:110px; width:100%; border-bottom:1px solid var(--cp-line); background:repeating-linear-gradient(to top,transparent 0,transparent calc(33.333% - 1px),var(--cp-line) calc(33.333% - 1px),var(--cp-line) 33.333%); }
+.busy-hour-column { position:relative; width:80%; background:var(--cp-muted); border-radius:3px 3px 0 0; }
+.busy-hour-column b { position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); font-size:11px; line-height:14px; font-weight:600; }
+.busy-hour.is-peak .busy-hour-column { background:#36ba72; }
+.busy-hour-label { padding:7px 0 2px; font-size:11px; line-height:16px; }
+.busy-hour.is-midnight { border-left:1px dashed var(--cp-muted); }
+.busy-hour[aria-pressed="true"] .busy-hour-label { color:#238951; font-weight:800; text-decoration:underline; text-underline-offset:3px; }
+.busy-hour:focus-visible { outline:2px solid #36ba72; outline-offset:2px; }
+.busy-hours-detail { display:flex; flex-wrap:wrap; gap:6px 12px; min-height:18px; margin-top:10px; font-size:12px; }
+.busy-hours-footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; padding-top:10px; margin-top:8px; border-top:1px solid var(--cp-line); color:var(--cp-muted); font-size:11px; }
+html[data-theme="dark"] .busy-hour-column { background:#a7a9ae; }
+html[data-theme="dark"] .busy-hour.is-peak .busy-hour-column { background:#43cb7c; }
+html[data-theme="dark"] .busy-hour[aria-pressed="true"] .busy-hour-label { color:#79d59f; }
