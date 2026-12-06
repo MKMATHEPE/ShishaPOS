@@ -1449,3 +1449,99 @@ html[data-theme="dark"] .busy-hour[aria-pressed="true"] .busy-hour-label { color
 .calendar-time-updating { grid-column:1 / -1; color:var(--cp-muted); font-size:11px; }
 .calendar-time-range button:focus-visible { outline:2px solid #36ba72; outline-offset:2px; }
 @media(max-width:400px) { .calendar-time-trigger svg { display:none; } .calendar-time-range .calendar-time-trigger { padding:8px; } .calendar-time-trigger strong { font-size:11px; } }
+
+.calendar-day-grid button { position:relative; }
+.calendar-sales-dot { position:absolute; bottom:2px; left:50%; transform:translateX(-50%); width:16px; height:2px; border-radius:2px; background:#75c99a; pointer-events:none; }
+.calendar-day-grid button[aria-pressed="true"] .calendar-sales-dot { background:#199542; }
+
+.calendar-sales-dot.is-best { background:#22e268; }
+.calendar-day-grid button[aria-pressed="true"] .calendar-sales-dot.is-best { background:#087e30; }
+
+.stock-sections-toolbar { display:flex; align-items:stretch; gap:8px; }
+.stock-sections-toolbar > [role="tablist"] { flex:1; min-width:0; }
+.stock-record-action-slot { display:flex; align-items:stretch; flex:0 1 42%; min-width:0; }
+.stock-record-action-slot:empty { display:none; }
+.stock-record-action-slot .record-stock-inline { width:100%; min-height:48px; padding:8px 10px; border:1px solid var(--cp-line); border-radius:10px; background:var(--cp-ink); color:var(--cp-card); font:600 11px/1.3 Arial,sans-serif; cursor:pointer; }
+.record-stock-inline:disabled { opacity:.5; cursor:default; }
+
+.stock-sections-toolbar > [role="tablist"] { box-sizing:border-box; }
+.stock-sections-toolbar > [role="tablist"] > button { align-self:stretch; }
+.stock-record-action-slot .record-stock-inline { font-size:11px; line-height:1.3; text-align:center; }
+
+/* Match the segmented Orders toolbar. */
+.stock-sections-toolbar { gap:6px; padding:6px; border-radius:13px; background:rgba(255,255,255,.62); }
+.stock-sections-toolbar > [role="tablist"] { gap:6px!important; padding:0!important; border:0!important; border-radius:0!important; background:transparent!important; }
+.stock-record-action-slot { flex:1 1 0; }
+.stock-record-action-slot .record-stock-inline { min-height:38px; border:0; border-radius:10px; padding:9px 5px; background:transparent; color:#6c6a65; font-size:10px; font-weight:800; }
+.stock-sections-toolbar > [role="tablist"] > button { min-height:38px!important; border-radius:10px!important; padding:9px 5px!important; font-size:10px!important; font-weight:800!important; }
+html[data-theme="dark"] .stock-sections-toolbar { background:rgba(255,255,255,.06); }
+html[data-theme="dark"] .stock-record-action-slot .record-stock-inline { color:var(--cp-muted); }
+.stock-record-action-slot .record-stock-inline:hover:not(:disabled) { background:rgba(128,128,128,.12); }
+.stock-record-action-slot .record-stock-inline[aria-pressed="true"] { background:var(--cp-ink); color:var(--cp-card); opacity:1; }
+
+.stock-survey { padding:14px; border:1px solid var(--cp-line); border-radius:16px; background:var(--cp-card); }
+.stock-survey-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.stock-survey-heading h3 { margin:0; }
+.stock-survey button { cursor:pointer; border:1px solid var(--cp-line); border-radius:10px; background:transparent; color:var(--cp-ink); padding:9px 12px; font:600 12px Arial,sans-serif; }
+.stock-survey button:disabled { opacity:.4; cursor:default; }
+.stock-survey-heading button,.stock-survey .survey-skip { border:0; color:var(--cp-muted); text-decoration:underline; }
+.stock-survey > small { display:block; margin:6px 0; color:var(--cp-muted); }
+.stock-survey progress { width:100%; height:6px; accent-color:#75c99a; margin-bottom:16px; }
+.survey-question { border:0; padding:0; margin:0; min-width:0; }
+.survey-question > h3 { font-size:20px; margin:8px 0; }
+.survey-question > p { font-size:13px; }
+.survey-box-preview { display:flex; justify-content:center; gap:28px; padding:12px 0; }
+.survey-box-preview > span { display:flex; flex-direction:column; align-items:center; gap:8px; }
+.survey-fill-box { display:inline-block; position:relative; overflow:hidden; width:70px; height:55px; border:1px solid var(--cp-muted); border-radius:9px; background:rgba(128,128,128,.08); }
+.survey-fill-box i { position:absolute; bottom:0; left:0; right:0; background:#86cfa4; border-top:1px solid #c5f4d6; }
+.survey-fill-box.is-small { width:30px; height:18px; border-radius:4px; }
+.survey-whole-label { display:block; font-size:13px; font-weight:600; margin:12px 0 8px; }
+.survey-stepper { display:flex; align-items:stretch; gap:8px; }
+.survey-stepper input { flex:1; width:80px; min-width:0; text-align:center; }
+.survey-stepper button { min-width:44px; font-size:20px; }
+.survey-fractions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.survey-fractions button { display:flex; flex-direction:column; align-items:center; gap:5px; }
+.survey-fractions button[aria-pressed="true"] { border-color:#75c99a; box-shadow:inset 0 0 0 1px #75c99a; }
+.survey-total { display:flex; justify-content:space-between; gap:8px; padding:12px 0; margin-top:12px; border-top:1px solid var(--cp-line); font-size:14px; }
+.survey-skip { display:block; margin:0 auto 8px; }
+.survey-review-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:8px; border-bottom:1px solid var(--cp-line); padding:10px 0; font-size:12px; }
+.survey-review-row small { display:block; color:var(--cp-muted); font-size:10px; margin-top:3px; }
+
+/* Minimal split controls for the stock-count survey. */
+.stock-survey-heading { padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--cp-line); }
+.stock-survey-heading h3 { font-size:18px; }
+.stock-survey-heading small { flex-shrink:0; color:var(--cp-muted); font-size:12px; }
+.survey-full-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding-bottom:14px; margin-bottom:14px; border-bottom:1px solid var(--cp-line); }
+.survey-full-row .survey-whole-label { margin:0; }
+.survey-full-row .survey-stepper { width:156px; gap:0; border:1px solid var(--cp-line); border-radius:9px; overflow:hidden; }
+.survey-full-row .survey-stepper button { min-width:40px; border:0; border-radius:0; background:rgba(117,160,112,.22); padding:6px; }
+.survey-full-row .survey-stepper input { width:50px; padding:6px!important; border:0; border-inline:1px solid var(--cp-line); border-radius:0; min-height:38px; font-size:16px; }
+.stock-survey .survey-fractions button { padding:10px 6px; }
+.stock-survey .survey-fractions button[aria-pressed="true"] { background:var(--cp-ink); color:var(--cp-card); border-color:var(--cp-ink); box-shadow:none; }
+.stock-survey .survey-fractions .survey-fill-box.is-small { width:30px; height:13px; border-radius:2px; border-color:currentColor; }
+.stock-survey .survey-total { margin-top:14px; padding:14px 0; border-bottom:1px solid var(--cp-line); }
+.stock-survey .stock-taking-actions { display:flex; gap:10px; margin-top:14px; }
+.stock-survey .stock-taking-actions button { flex:1; min-height:40px; }
+.stock-survey .stock-taking-actions button:last-child { background:var(--cp-ink); color:var(--cp-card); }
+
+.coal-box-sizes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; margin:8px 0 16px; }
+.coal-box-sizes button { padding:10px 5px; }
+.coal-box-sizes button[aria-pressed="true"] { background:var(--cp-ink); color:var(--cp-card); }
+.coal-pack-note { color:var(--cp-muted); font-size:11px; }
+.survey-total strong small { display:block; text-align:right; margin-top:4px; color:var(--cp-muted); font-size:11px; font-weight:400; }
+/* Use one divider between the coal counters and total. */
+.survey-question > .survey-full-row:has(#coal-loose) { border-bottom:0; margin-bottom:0; padding-bottom:0; }
+
+.mouthpiece-method { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 0; font-size:13px; font-weight:600; }
+.mouthpiece-method > div { display:flex; gap:3px; }
+.mouthpiece-method button { padding:8px 10px; }
+.mouthpiece-method button[aria-pressed="true"],.mouthpiece-estimates button[aria-pressed="true"] { background:var(--cp-ink); color:var(--cp-card); }
+.mouthpiece-estimates { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.survey-question .mouthpiece-loose-row { border-bottom:0; margin-bottom:0; padding-bottom:0; }
+
+.stock-count-instruction { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.stock-count-instruction p { margin:8px 0; }
+.stock-survey-skip { border:0; background:transparent; color:var(--cp-muted); padding:8px 4px; font:700 12px Arial,sans-serif; cursor:pointer; text-transform:uppercase; }
+.stock-survey-skip:disabled { opacity:.4; cursor:default; }
+.stock-count-instruction .stock-survey-skip { display:inline-flex; align-items:center; gap:7px; border:0; border-radius:0; background:transparent; box-shadow:none; white-space:nowrap; font-weight:600; }
+.stock-count-instruction .stock-survey-skip > span:first-child { font-size:21px; line-height:1; font-weight:400; }

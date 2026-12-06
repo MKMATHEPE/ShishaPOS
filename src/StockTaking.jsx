@@ -1,15 +1,20 @@
+import StockSurvey from './StockSurvey.jsx';
+import {surveyDraft} from './stockSurveyModel.js';
+import {createPortal} from 'react-dom';
 import { formHasChanges } from './formDirty.js';
-import { useUnsavedChanges } from "./unsavedChanges";
+import { confirmDiscard, useUnsavedChanges } from "./unsavedChanges";
 import { useEffect, useRef, useState } from 'react';
 import StockItemPhoto from './StockItemPhoto.jsx';
 import { supabase } from './supabase';
-import { stockLines, countPayload, initialCountDraft } from './stockTakingModel';
+import { stockLines, countPayload } from './stockTakingModel';
 
-export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmin }) {
+export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmin, actionsHost, showRecordAction=true, onCountingChange }) {
   const [sessions, setSessions] = useState([]);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState(null);
+  const [skipHost,setSkipHost]=useState(null);
+  useEffect(()=>{onCountingChange?.(!!mode);},[mode,onCountingChange]);
   const [draft, setDraft] = useState({});
   const [baseline, setBaseline] = useState([]);
   const [message, setMessage] = useState('');
@@ -17,7 +22,7 @@ export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmi
   const saveRunning = useRef(false);
   const [historyId, setHistoryId] = useState(null);
   const [editingKey, setEditingKey] = useState(null);
-  useUnsavedChanges(mode !== null && formHasChanges(draft,initialCountDraft(baseline)));
+  useUnsavedChanges(mode !== null && formHasChanges(draft,surveyDraft(baseline)));
   const lines = stockLines(stock);
   const load = async () => {
     const { data, error } = await supabase.from('pos_stocktakes').select('*').order('opened_at', { ascending: false }).limit(20);
@@ -41,7 +46,7 @@ export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmi
       const latest = await refreshStock();
       if (!latest) throw new Error('Connect to refresh stock before counting.');
       const snapshot = stockLines(latest);
-      setEditingKey(null); setBaseline(snapshot); setDraft(initialCountDraft(snapshot)); setMode(action);
+      setEditingKey(null); setBaseline(snapshot); setDraft(surveyDraft(snapshot)); setMode(action);
     } catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
   };
@@ -72,21 +77,15 @@ export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmi
   const history = sessions.find(row => row.id === historyId);
   const formatTime = value => new Date(value).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', dateStyle: 'medium', timeStyle: 'short' });
   return <section className="stock-taking">
+    {showRecordAction && actionsHost && createPortal(<button className="record-stock-inline" aria-pressed={!!mode} disabled={loading || busy || !!mode} onClick={()=>start('count')}>Stock Taking</button>,actionsHost)}
     <div className="stock-taking-heading"><h2>Remaining stock</h2><span>Physical count</span></div>
-    <p>Record what is physically remaining.</p>
+    <div className="stock-count-instruction"><p>Record what is physically remaining.</p><span ref={setSkipHost}/></div>
     {pendingOrders > 0 && <p role="status">Sync offline orders before confirming a count.</p>}
     {message && <p role="status">{message}</p>}
-    {!mode && <><div className="stock-taking-available"><h3>Available stock</h3>{lines.filter(item=>item.category!=='equipment').map(item=><div className="stock-taking-available-row" key={item.key}><span className="stock-item-name"><StockItemPhoto name={item.name} />{item.name}</span><strong>{item.quantity.toFixed(2)} {item.unit}</strong></div>)}{isAdmin && <details><summary>Equipment inventory</summary>{lines.filter(item=>item.category==='equipment').map(item=><p key={item.key}>{item.name}: {item.quantity} {item.unit}</p>)}</details>}</div><div className="stock-taking-actions"><button disabled={loading || busy} onClick={()=>start('count')}>Record remaining stock</button></div></>}
+    {!mode && <><div className="stock-taking-available"><h3>Available stock</h3>{lines.filter(item=>item.category!=='equipment').map(item=><div className="stock-taking-available-row" key={item.key}><span className="stock-item-name"><StockItemPhoto name={item.name} />{item.name}</span><strong>{item.quantity.toFixed(2)} {item.unit}</strong></div>)}{isAdmin && <details><summary>Equipment inventory</summary>{lines.filter(item=>item.category==='equipment').map(item=><p key={item.key}>{item.name}: {item.quantity} {item.unit}</p>)}</details>}</div>{!actionsHost && <div className="stock-taking-actions"><button disabled={loading || busy} onClick={()=>start('count')}>Stock Taking</button></div>}</>}
     {mode && <>
-      <h3>Count remaining stock</h3>
-      <p>Use Edit beside each item, then Done. Save remaining count when finished. Unedited rows keep their available quantities.</p>
-      <div className="stock-taking-table">
-        <div className="stock-taking-row stock-taking-labels"><span>Item</span><span>Available</span><span>Remaining</span><span /></div>
-        {baseline.filter(item=>item.category !== 'equipment').map(renderCountRow)}
-        {isAdmin && <details><summary>Equipment inventory (rarely changed)</summary>{baseline.filter(item=>item.category === 'equipment').map(renderCountRow)}</details>}
-      </div>
-      <div className="stock-taking-actions"><button disabled={busy} onClick={() => {setMode(null);setEditingKey(null);}}>Cancel</button><button disabled={!ready || busy || pendingOrders > 0} onClick={save}>{busy ? 'Saving…' : 'Save remaining count'}</button></div>
-      {!ready && <p>Saving will be enabled after the database update is approved.</p>}
+      <StockSurvey skipHost={skipHost} key={mode} lines={baseline} draft={draft} onChange={setDraft} busy={busy} ready={ready} pendingOrders={pendingOrders} onSave={save} onCancel={async()=>{if(await confirmDiscard()){setMode(null);setEditingKey(null);}}}/>
+      {isAdmin && <details><summary>Equipment inventory (unchanged unless edited)</summary>{baseline.filter(item=>item.category==='equipment').map(renderCountRow)}</details>}
     </>}
     {sessions.filter(row=>row.status==='closed').length > 0 && <details><summary>Previous remaining counts</summary><div className="stock-taking-history-dates" role="group" aria-label="Previous count dates">{sessions.filter(row=>row.status==='closed').map(row=><button type="button" className="stock-taking-history" aria-pressed={historyId===row.id} key={row.id} onClick={()=>setHistoryId(row.id===historyId?null:row.id)}>{formatTime(row.closed_at)}</button>)}</div>{history && <div>{Object.entries(history.closing).sort(([aKey,aCount],[bKey,bCount])=>{const a=lines.find(item=>item.key===aKey),b=lines.find(item=>item.key===bKey);return Number(!!a?.flavour)-Number(!!b?.flavour) || (a?.flavour && b?.flavour ? Number(bCount)-Number(aCount) : 0);}).filter(([key,count])=>lines.find(item=>item.key===key)?.category !== 'equipment' && (Number(count) !== 0 || Number(history.expected[key] ?? 0) !== 0)).map(([key,count])=><p key={key}>{lines.find(item=>item.key===key)?.name ?? key}: {count} · difference {(count-(history.expected[key]??0)).toFixed(3)}</p>)}{history.note && <p>{history.note}</p>}</div>}</details>}
   </section>;

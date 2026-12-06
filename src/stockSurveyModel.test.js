@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {boxParts,boxValue,boxCount,surveyDraft,validCount} from './stockSurveyModel.js';
+import {countPayload} from './stockTakingModel.js';
+test('survey begins with blank stock answers while retaining equipment quantities',()=>{
+ const lines=[{key:'f',name:'Mint',quantity:2,flavour:{}},{key:'c',name:'Coal',quantity:5},{key:'e',name:'Pipe',quantity:18,category:'equipment'}];
+ const draft=surveyDraft(lines);assert.deepEqual(draft,{f:'',c:'',e:'18'});assert.throws(()=>countPayload(lines,draft),/Mint/);assert.equal(validCount(''),false);assert.equal(validCount('0'),true);
+});
+test('full boxes and visual parts round-trip at stock precision',()=>{
+ for(const part of boxParts){const raw=boxValue(1,part.value);const result=boxCount(raw);assert.equal(result.full,1);assert.equal(result.part,part.value);assert.equal(validCount(raw),true);}
+ assert.equal(boxValue(1,2/3),'1.667');assert.equal(boxCount('1.667').label,'1⅔');assert.equal(boxCount('1.5').label,'1½');assert.equal(boxCount('0').label,'0');assert.equal(boxCount('0.333').label,'⅓');
+});
+test('negative, excessive and invalid counts cannot be confirmed',()=>{
+ for(const raw of ['',null,undefined,'bad','-1','Infinity','10000001'])assert.equal(validCount(raw),false);
+ const lines=[{key:'a',name:'Mint',quantity:1},{key:'e',name:'Pipe',quantity:18,category:'equipment'}];
+ assert.deepEqual(countPayload(lines,{a:boxValue(1,1/2),e:'18'}),{a:1.5,e:18});
+});
+
+test('coal boxes convert to pieces for both pack sizes and retain exact loose pieces',async()=>{
+ const {coalCount,coalPieces}=await import('./stockSurveyModel.js');
+ assert.equal(coalPieces(1,12,72),'84');assert.equal(coalPieces(1,12,36),'48');
+ assert.deepEqual(coalCount('84',72),{full:1,loose:12,total:84});assert.deepEqual(coalCount('48',36),{full:1,loose:12,total:48});
+ assert.deepEqual(coalCount(coalPieces(1,36,36),36),{full:2,loose:0,total:72});
+ assert.deepEqual(coalCount('0',72),{full:0,loose:0,total:0});
+ for(const args of [[-1,0,72],[1,1.5,72],[1,0,50],[10000000,0,72]])assert.throws(()=>coalPieces(...args));
+ const lines=[{key:'c',name:'Coal',unit:'pieces',quantity:72}];assert.deepEqual(countPayload(lines,{c:coalPieces(1,12,36)}),{c:48});
+});

@@ -17,3 +17,15 @@ test('selected overnight hours include both sides of midnight in a working day',
  const orders=['2026-12-05T18:30:00+02:00','2026-12-06T02:30:00+02:00','2026-12-06T04:00:00+02:00'].map(time=>({time,price:170}));
  assert.equal(periodRecords(orders,'2026-12-05','2026-12-05','18:00','03:00').length,2);
 });
+
+test('sales dots follow the 7am cutoff, deduplicate and ignore cancellations and offline drafts',async()=>{
+ const {salesWorkingDates}=await import('./calendarModel.js');
+ const orders=[{time:'2026-12-06T02:00:00+02:00'},{time:'2026-12-05T18:00:00+02:00'},{time:'2026-12-06T07:00:00+02:00'},{time:'2026-12-04T12:00:00+02:00',status:'cancelled'},{time:'2026-12-03T12:00:00+02:00',pendingSync:true},{time:'bad'}];
+ assert.deepEqual([...salesWorkingDates(orders)],['2026-12-05','2026-12-06']);
+});
+
+test('calendar highlights tied busiest days only within the displayed working month',async()=>{
+ const {calendarSales}=await import('./calendarModel.js');
+ const rows=[...Array(4).fill({time:'2026-11-29T12:00:00+02:00'}),{time:'2026-12-04T18:00:00+02:00'},{time:'2026-12-05T02:00:00+02:00'},{time:'2026-12-05T17:00:00+02:00'},{time:'2026-12-06T03:00:00+02:00'},{time:'2026-12-06T12:00:00+02:00'}];
+ const result=calendarSales(rows,'2026-12');assert.deepEqual([...result.best],['2026-12-04','2026-12-05']);assert.equal(result.counts.get('2026-12-04'),2);assert.deepEqual([...calendarSales([],'2026-12').best],[]);
+});

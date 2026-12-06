@@ -348,6 +348,8 @@ export default function App() {
   }, [darkMode]);
   const [orders, setOrders] = useState([]);
   const [managerCurrentOrders, setManagerCurrentOrders] = useState([]);
+  const [stockTakingActionsHost,setStockTakingActionsHost]=useState(null);
+  const [stockCounting,setStockCounting]=useState(false);
   const [unreturnedPipes, setUnreturnedPipes] = useState([]);
   const [returnPeriod,setReturnPeriod] = useState("current");
   const [prices, setPrices] = useState(() => readSellingCache()?.prices ?? DEFAULT_PRICES);
@@ -1502,13 +1504,14 @@ export default function App() {
 
             return (
               <div key="stock" className="tab-enter theme-page-surface" style={styles.stockPanel}>
-                <div role="tablist" aria-label="Stock sections" style={{ display: "grid", gridTemplateColumns: isAdmin ? "1fr 1fr" : "1fr", gap: 5, padding: 5, borderRadius: 13, background: "rgba(255,255,255,0.62)", border: "1px solid rgba(10,10,10,0.06)" }}>
-                  {[...(isAdmin ? [{ id: "overview", label: "Overview" }] : []), { id: "taking", label: "Stock Taking" }].map(view => (
-                    <button role="tab" aria-selected={(isAdmin ? stockView : "taking") === view.id} aria-controls={`stock-${view.id}`} id={`stock-tab-${view.id}`} key={view.id} onClick={() => setStockView(view.id)} style={{ border: 0, borderRadius: 9, minHeight: 38, background: (isAdmin ? stockView : "taking") === view.id ? "#0a0a0a" : "transparent", color: (isAdmin ? stockView : "taking") === view.id ? "#fff" : "#6c6a65", fontSize: 11, fontWeight: 900, cursor: "pointer", fontFamily: "inherit" }}>{view.label}</button>
+                <div className="stock-sections-toolbar"><div role="tablist" aria-label="Stock sections" style={{ display: "grid", gridTemplateColumns: isAdmin ? "1fr 1fr" : "1fr", gap: 5, padding: 5, borderRadius: 13, background: "rgba(255,255,255,0.62)", border: "1px solid rgba(10,10,10,0.06)" }}>
+                  {[...(isAdmin ? [{ id: "overview", label: "Overview" }] : []), { id: "taking", label: "Stock" }].map(view => (
+                    <button role="tab" aria-selected={(isAdmin ? stockView : "taking") === view.id && !(view.id === "taking" && stockCounting)} aria-controls={`stock-${view.id}`} id={`stock-tab-${view.id}`} key={view.id} onClick={() => setStockView(view.id)} style={{ border: 0, borderRadius: 9, minHeight: 38, background: (isAdmin ? stockView : "taking") === view.id && !(view.id === "taking" && stockCounting) ? "#0a0a0a" : "transparent", color: (isAdmin ? stockView : "taking") === view.id && !(view.id === "taking" && stockCounting) ? "#fff" : "#6c6a65", fontSize: 11, fontWeight: 900, cursor: "pointer", fontFamily: "inherit" }}>{view.label}</button>
                   ))}
                 </div>
+                <div className="stock-record-action-slot" ref={setStockTakingActionsHost}/></div>
                 <div role="tabpanel" id="stock-taking" aria-labelledby="stock-tab-taking" style={{ display: !isAdmin || stockView === "taking" ? "block" : "none" }}>
-                <StockTaking isAdmin={isAdmin} stock={stock} pendingOrders={pendingOrderCount} refreshStock={async () => {
+                <StockTaking onCountingChange={setStockCounting} actionsHost={stockTakingActionsHost} showRecordAction={!isAdmin || stockView==="taking"} isAdmin={isAdmin} stock={stock} pendingOrders={pendingOrderCount} refreshStock={async () => {
                   const latest = await fetchStock();
                   if (latest) setStock(latest);
                   return latest;
