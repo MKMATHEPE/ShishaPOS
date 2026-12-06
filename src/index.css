@@ -1547,3 +1547,9 @@ html[data-theme="dark"] .stock-record-action-slot .record-stock-inline { color:v
 .stock-count-instruction .stock-survey-skip > span:first-child { font-size:21px; line-height:1; font-weight:400; }
 .stock-count-instruction .stock-survey-skip { color:#25834d; }
 html[data-theme="dark"] .stock-count-instruction .stock-survey-skip { color:#79d59f; }
+
+/* Keep Skip as a text action in every theme and interaction state. */
+html .stock-count-instruction button.stock-survey-skip,
+html .stock-count-instruction button.stock-survey-skip:hover,
+html .stock-count-instruction button.stock-survey-skip:active,
+html .stock-count-instruction button.stock-survey-skip:focus { background:transparent!important; background-image:none!important; border:0!important; box-shadow:none!important; }
