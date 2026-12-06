@@ -1414,3 +1414,11 @@ html[data-theme="dark"] .shift-review .review-matched { color: #99c7a0; }
 html[data-theme="dark"] .busy-hour-column { background:#a7a9ae; }
 html[data-theme="dark"] .busy-hour.is-peak .busy-hour-column { background:#43cb7c; }
 html[data-theme="dark"] .busy-hour[aria-pressed="true"] .busy-hour-label { color:#79d59f; }
+
+/* Keep payment labels, counts and totals in aligned columns. */
+.overview-payment-counts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 16px; margin-top:10px; padding-top:8px; border-top:1px solid var(--cp-line); color:var(--cp-muted); font:400 12px/1.4 Arial,sans-serif; }
+.overview-payment-counts > div { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:2px 8px; min-width:0; }
+.overview-payment-counts > div > span:first-child { grid-column:1; grid-row:1; }
+.overview-payment-counts .payment-sale-count { grid-column:1; grid-row:2; font-size:11px; }
+.overview-payment-counts strong { grid-column:2; grid-row:1 / 3; align-self:center; color:var(--cp-ink); text-align:right; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+@media(max-width:480px) { .overview-payment-counts { grid-template-columns:1fr; gap:8px; } }

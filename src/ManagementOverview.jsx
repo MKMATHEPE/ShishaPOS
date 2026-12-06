@@ -21,6 +21,10 @@ export default function ManagementOverview({orders,expenses,from,to,timeFrom,tim
   const current=periodRecords(orders,from,to,timeFrom,timeTo);
   const prior=comparison.key===key&&comparison.orders?periodRecords(comparison.orders,previous.from,previous.to,timeFrom,timeTo):null;
   const metrics=performance(current), before=prior?performance(prior):null;
+  const cashOrders=current.filter(order=>order.payment==="cash").length;
+  const cardOrders=current.filter(order=>order.payment==="card").length;
+  const cashAmount=current.filter(order=>order.payment==="cash").reduce((sum,order)=>sum+Number(order.price||0),0);
+  const cardAmount=current.filter(order=>order.payment==="card").reduce((sum,order)=>sum+Number(order.price||0),0);
   const spent=periodRecords(expenses,from,to,timeFrom,timeTo).reduce((s,e)=>s+Number(e.amount),0);
   const priorSpent=periodRecords(expenses,previous.from,previous.to,timeFrom,timeTo).reduce((s,e)=>s+Number(e.amount),0);
   const days=periodDays(from,to);
@@ -35,7 +39,7 @@ export default function ManagementOverview({orders,expenses,from,to,timeFrom,tim
       ['Orders',metrics.orders,before?changeLabel(metrics.orders,before.orders):'Loading comparison…'],
       ['Average sale',metrics.orders?money(metrics.average):'—',before?changeLabel(metrics.average,before.average):'Loading comparison…'],
       ['Expenses',money(spent),changeLabel(spent,priorSpent)],
-    ].map(([label,value,change])=><div className="overview-kpi" data-metric={label} key={label}><span>{label}</span><strong>{value}</strong><small data-trend={change.startsWith('+') ? (label==='Expenses' ? 'negative' : 'positive') : change.startsWith('-') ? (label==='Expenses' ? 'positive' : 'negative') : 'neutral'}>{comparison.key===key&&comparison.orders===null&&label!=='Expenses'?'Comparison unavailable':change.replace('No prior sales','No comparison')}</small></div>)}</div></section>
+    ].map(([label,value,change])=><div className="overview-kpi" data-metric={label} key={label}><span>{label}</span><strong>{value}</strong><small data-trend={change.startsWith('+') ? (label==='Expenses' ? 'negative' : 'positive') : change.startsWith('-') ? (label==='Expenses' ? 'positive' : 'negative') : 'neutral'}>{comparison.key===key&&comparison.orders===null&&label!=='Expenses'?'Comparison unavailable':change.replace('No prior sales','No comparison')}</small></div>)}</div><div className="overview-payment-counts" aria-label="Sales by payment method"><div><span>Cash sales</span><span className="payment-sale-count">{!loading?`${cashOrders} sales`:'—'}</span><strong>{!loading?money(cashAmount):'—'}</strong></div><div><span>Card sales</span><span className="payment-sale-count">{!loading?`${cardOrders} sales`:'—'}</span><strong>{!loading?money(cardAmount):'—'}</strong></div></div></section>
     <SalesPerformance month={to.slice(0,7)} allExpenses={expenses} manualSales={manualSales} days={days} />
     <MonthlyWeeks month={to.slice(0,7)} liveOrders={orders} />
     <details className="overview-card overview-collapsible"><summary><h2>Top flavours</h2></summary><div className="overview-collapsible-content">{!flavours.length?<p>No flavour sales in this period.</p>:<table><thead><tr><th>Flavour</th><th>Orders</th><th>Revenue</th><th>Share</th></tr></thead><tbody>{flavours.map(f=><tr key={f.id}><td><span className="overview-flavour">{photo[f.id]&&<img src={`/brand/${photo[f.id]}`} alt=""/>}{f.name}</span></td><td>{f.count}</td><td>{money(f.revenue)}</td><td>{percent(f.count)}%</td></tr>)}</tbody></table>}</div></details>
