@@ -1545,3 +1545,5 @@ html[data-theme="dark"] .stock-record-action-slot .record-stock-inline { color:v
 .stock-survey-skip:disabled { opacity:.4; cursor:default; }
 .stock-count-instruction .stock-survey-skip { display:inline-flex; align-items:center; gap:7px; border:0; border-radius:0; background:transparent; box-shadow:none; white-space:nowrap; font-weight:600; }
 .stock-count-instruction .stock-survey-skip > span:first-child { font-size:21px; line-height:1; font-weight:400; }
+.stock-count-instruction .stock-survey-skip { color:#25834d; }
+html[data-theme="dark"] .stock-count-instruction .stock-survey-skip { color:#79d59f; }
