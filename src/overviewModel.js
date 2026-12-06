@@ -18,7 +18,7 @@ export function periodRecords(records,from,to,timeFrom='00:00',timeTo='23:59') {
     if(['cancelled','canceled'].includes(row.status)||row.pendingSync) return false;
     const day=row.price!==undefined?tradingDay(row.time):zaDay(row.time);
     const time=zaTime(row.time);
-    return day>=from&&day<=to&&time>=timeFrom&&time<=timeTo;
+    return day>=from&&day<=to&&(timeFrom<=timeTo?(time>=timeFrom&&time<=timeTo):(time>=timeFrom||time<=timeTo));
   });
 }
 export function performance(orders) {

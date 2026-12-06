@@ -7,6 +7,7 @@ export function presetRange(preset, now = new Date()) {
   return {from:start.toISOString().slice(0,10),to};
 }
 export function presetIsActive(preset, selected, from, to, timeFrom, timeTo, now=new Date()) {
+ if(preset==='Custom')return selected==='Custom';
  const range=presetRange(preset,now);
  return preset===selected&&range.from===from&&range.to===to&&timeFrom==='00:00'&&timeTo==='23:59';
 }

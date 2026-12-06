@@ -1,3 +1,4 @@
+import CalendarTimeRange from './CalendarTimeRange.jsx';
 import {pipeReturns} from './pipeReturns.js';
 import {tradingDay,tradingBounds} from './tradingDay.js';
 import MissingSales from './MissingSales.jsx';
@@ -1217,21 +1218,23 @@ export default function App() {
             return (
             <div key="management" className="tab-enter theme-page-surface" style={styles.settingsPanel}>
               <div className="management-date-presets" role="group" aria-label="Date presets">
-                {["Today", "Yesterday", "7 Days", "Month"].map(preset => {
+                {["Today", "Yesterday", "7 Days", "Custom"].map(preset => {
                   const active = presetIsActive(preset, managementPreset, managementDateFrom, managementDateTo, managementTimeFrom, managementTimeTo);
-                  return <button className="date-preset" aria-pressed={active} key={preset} onClick={() => {
+                  return <button className="date-preset" aria-pressed={active} key={preset} onClick={async () => {
+                    if(!await confirmDiscard())return;
+                    if(preset==="Custom"){setManagementPreset("Custom");return;}
                     const range = presetRange(preset);
                     setManagementPreset(preset);
                     setManagementDateFrom(range.from); setManagementDateTo(range.to); setManagementTimeFrom("00:00"); setManagementTimeTo("23:59");
                   }} style={{ border: "1px solid rgba(10,10,10,0.08)", background: active ? "#0a0a0a" : "rgba(255,255,255,0.7)", color: active ? "#fff" : "#6c6a65", borderRadius: 10, padding: "9px 4px", fontSize: 10, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{preset}</button>;
                 })}
               </div>
-              <div className="management-inline-range">
-                <label className="management-range-date"><span>From</span><span className="management-date-value">{formatDateShort(managementDateFrom)}<input aria-label="From date" type="date" value={managementDateFrom} max={managementDateTo} onChange={event=>{if(event.target.value)setManagementDateFrom(event.target.value);}} /></span></label>
-                <span className="management-range-arrow" aria-hidden="true">→</span>
-                <label className="management-range-date"><span>To</span><span className="management-date-value">{formatDateShort(managementDateTo)}<input aria-label="To date" type="date" value={managementDateTo} min={managementDateFrom} max={todayStr} onChange={event=>{if(event.target.value)setManagementDateTo(event.target.value);}} /></span></label>
-                <details className="management-time-filter"><summary aria-label="Edit time range" title="Edit time range">◷</summary><div><label>From time<input aria-label="From time" type="time" value={managementTimeFrom} onChange={event=>{if(event.target.value)setManagementTimeFrom(event.target.value);}} /></label><label>To time<input aria-label="To time" type="time" value={managementTimeTo} onChange={event=>{if(event.target.value)setManagementTimeTo(event.target.value);}} /></label></div></details>
-              </div>
+              {managementPreset === "Custom" && <CalendarTimeRange from={managementDateFrom} to={managementDateTo} timeFrom={managementTimeFrom} timeTo={managementTimeTo} today={todayStr} onChange={async range=>{
+                if(!await confirmDiscard())return false;
+                setManagementDateFrom(range.from);setManagementDateTo(range.to);setManagementTimeFrom(range.timeFrom);setManagementTimeTo(range.timeTo);
+                return true;
+              }}/>}
+
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 5, padding: 5, borderRadius: 13, background: "rgba(255,255,255,0.62)", border: "1px solid rgba(10,10,10,0.06)" }}>
                 {[{ id: "overview", label: "Overview" }, { id: "finance", label: "Finance" }].map(view => (
