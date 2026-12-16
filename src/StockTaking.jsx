@@ -1,3 +1,6 @@
+import {stockUsage} from './stockUsage.js';
+import {fetchStockUsage} from './stockUsageDb.js';
+import {previousStockCount,previousQuantity} from './previousStockCount.js';
 import {readStockCount,writeStockCount,clearStockCount} from './stockCountRecovery.js';
 import StockSurvey from './StockSurvey.jsx';
 import {surveyDraft,stockCountSummary,retainedCountDraft,isRemainingStockItem,remainingStockName} from './stockSurveyModel.js';
@@ -87,6 +90,16 @@ export default function StockTaking({ ownerId, stock, refreshStock, pendingOrder
       <button disabled={busy} onClick={()=>setEditingKey(editing ? null : item.key)}>{editing ? 'Done' : 'Edit'}</button>
     </div>;
   }
+  const previousCount=previousStockCount(sessions);
+  const [usageData,setUsageData]=useState(null);
+  const previousTime=previousCount?.closed_at;
+  useEffect(()=>{
+    let alive=true;
+    if(!previousTime||!isAdmin)return;
+    fetchStockUsage(previousTime,new Date().toISOString()).then(data=>{if(alive)setUsageData({...data,from:previousTime,stock});}).catch(()=>{if(alive)setUsageData(null);});
+    return ()=>{alive=false;};
+  },[previousTime,isAdmin,stock]);
+  const usageFor=item=>stockUsage(item,previousCount,isAdmin&&usageData?.from===previousTime&&usageData?.stock===stock?usageData:undefined);
   const history = sessions.find(row => row.id === historyId);
   const formatTime = value => new Date(value).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg', dateStyle: 'medium', timeStyle: 'short' });
   return <section className="stock-taking">
@@ -96,7 +109,7 @@ export default function StockTaking({ ownerId, stock, refreshStock, pendingOrder
     {pendingOrders > 0 && <p role="status">Sync offline orders before confirming a count.</p>}
     {message && <p role="status">{message}</p>}
     {!mode&&recoveryAvailable&&<div className="stock-taking-actions"><button type="button" disabled={busy} onClick={()=>start('count')}>Resume unfinished count</button><button type="button" disabled={busy} onClick={()=>{try{clearStockCount(window.localStorage,ownerId);setRecoveryAvailable(false);setMessage('Unfinished count discarded.');}catch{setMessage('Could not discard the saved draft. Please try again.');}}}>Discard draft</button></div>}
-    {!mode && <><div className="stock-taking-available"><h3>Available stock</h3>{lines.filter(isRemainingStockItem).map(item=><div className="stock-taking-available-row" key={item.key}><span className="stock-item-name">{remainingStockName(item)}</span><strong>{item.quantity.toFixed(2)} {item.unit}</strong></div>)}{isAdmin && <details><summary>Equipment inventory</summary>{lines.filter(item=>!isRemainingStockItem(item)).map(item=><p key={item.key}>{item.name}: {item.quantity} {item.unit}</p>)}</details>}</div>{!actionsHost && <div className="stock-taking-actions"><button disabled={loading || busy} onClick={()=>start('count')}>Stock Taking</button></div>}</>}
+    {!mode && <><div className="stock-taking-available"><h3>Available stock</h3><div className="stock-comparison-labels"><span>Item</span><span title={previousCount?formatTime(previousCount.closed_at):'No earlier saved count'}>Previous</span><span>Current</span><span title="Consumables used; reusable equipment missing">Used</span></div>{lines.filter(isRemainingStockItem).map(item=><div className="stock-taking-available-row stock-comparison-row" key={item.key}><span className="stock-item-name">{remainingStockName(item)}</span><span className="stock-previous-quantity">{previousQuantity(previousCount,item.key)===null?'—':`${previousQuantity(previousCount,item.key).toFixed(2)} ${item.unit}`}</span><strong>{item.quantity.toFixed(2)} {item.unit}</strong><span className="stock-used-quantity" title={usageFor(item)===null?'Usage needs complete purchase history':item.category==='equipment'?'Missing equipment':'Previous + stock added − current'}>{usageFor(item)===null?'—':`${usageFor(item).toFixed(2)} ${item.unit}${item.category==='equipment'?' missing':''}`}</span></div>)}{isAdmin && <details><summary>Equipment inventory</summary>{lines.filter(item=>!isRemainingStockItem(item)).map(item=><p key={item.key}>{item.name}: {item.quantity} {item.unit}</p>)}</details>}</div>{!actionsHost && <div className="stock-taking-actions"><button disabled={loading || busy} onClick={()=>start('count')}>Stock Taking</button></div>}</>}
     {mode && <>
       <StockSurvey initialProgress={restoredProgress} onProgress={persistProgress} skipHost={skipHost} key={mode} lines={baseline} draft={draft} onChange={setDraft} busy={busy} ready={ready} pendingOrders={pendingOrders} onSave={save} onCancel={async()=>{if(await confirmDiscard()){try{clearStockCount(window.localStorage,ownerId);}catch{setMessage('Could not clear the saved draft. Please try again.');return;}setRecoveryAvailable(false);setMode(null);setEditingKey(null);}}}/>
       {isAdmin && <details><summary>Equipment inventory (unchanged unless edited)</summary>{baseline.filter(item=>!isRemainingStockItem(item)).map(renderCountRow)}</details>}

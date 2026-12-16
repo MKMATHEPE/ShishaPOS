@@ -1590,3 +1590,14 @@ html .stock-survey button.survey-review-row:focus-visible { outline:2px solid va
 .stock-survey .survey-review-item small { margin-left:0; }
 html .stock-survey button.survey-review-row { border-bottom-color:#e5e0d6; }
 html[data-theme="dark"] .stock-survey button.survey-review-row { border-bottom-color:#353530; }
+
+.stock-comparison-labels,.stock-taking-available-row.stock-comparison-row { display:grid; grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)); gap:10px; align-items:center; }
+.stock-comparison-labels { padding:0 0 7px; font-size:10px; color:var(--cp-muted); }
+.stock-comparison-labels > :not(:first-child),.stock-previous-quantity { text-align:right; }
+.stock-taking-available-row.stock-comparison-row .stock-item-name { min-width:0; overflow-wrap:anywhere; }
+.stock-previous-quantity { color:var(--cp-muted); font-weight:400; }
+.stock-taking-available-row.stock-comparison-row strong,.stock-previous-quantity { white-space:normal; font-variant-numeric:tabular-nums; }
+
+.stock-taking-available-row.stock-comparison-row > :not(:first-child) { text-align:right; justify-self:stretch; }
+.stock-used-quantity { font-variant-numeric:tabular-nums; }
+@media(max-width:420px) { .stock-comparison-labels,.stock-taking-available-row.stock-comparison-row { gap:6px; font-size:10px; } }
