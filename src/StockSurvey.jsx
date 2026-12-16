@@ -2,12 +2,11 @@ import {createPortal} from 'react-dom';
 import MouthpieceCounter from './MouthpieceCounter.jsx';
 import CoalCounter from './CoalCounter.jsx';
 import {useState} from 'react';
-import {boxParts,boxCount,boxValue,validCount} from './stockSurveyModel.js';
+import {boxParts,boxCount,boxValue,validCount,isRemainingStockItem,remainingStockName} from './stockSurveyModel.js';
 function FillBox({fill=1,small=false}) {return <span className={`survey-fill-box${small?' is-small':''}`} aria-hidden="true"><i style={{height:`${fill*100}%`}}/></span>;}
 export default function StockSurvey({lines,draft,onChange,busy,ready,pendingOrders,onSave,onCancel,skipHost}) {
- const items=lines.filter(item=>item.category!=='equipment');
+ const items=lines.filter(isRemainingStockItem);
  const [index,setIndex]=useState(0),[review,setReview]=useState(false);
- const [coalSizes,setCoalSizes]=useState({});
  const [mouthpieceMethod,setMouthpieceMethod]=useState('Exact');
  const item=items[index],answered=items.filter(row=>validCount(draft[row.key])).length;
  const write=(key,value)=>onChange(current=>({...current,[key]:value}));
@@ -16,13 +15,13 @@ export default function StockSurvey({lines,draft,onChange,busy,ready,pendingOrde
  const changed=row=>validCount(draft[row.key])&&Math.abs(Number(draft[row.key])-row.quantity)>.001;
  return <div className="stock-survey">
    {!review && item && skipHost && createPortal(<button type="button" className="stock-survey-skip" disabled={busy} onClick={next}><span aria-hidden="true">»</span><span>SKIP</span></button>,skipHost)}
-   <div className="stock-survey-heading"><h3>{review?'Review counts':item?.name??'Stock Taking'}</h3><small>{review?`${answered} of ${items.length}`:`${index+1} of ${items.length}`}</small></div>
+   <div className="stock-survey-heading"><h3>{review?'Review counts':item?remainingStockName(item):'Stock Taking'}</h3><small>{review?`${answered} of ${items.length}`:`${index+1} of ${items.length}`}</small></div>
    {review?<>
-     {items.map((row,i)=><div className="survey-review-row" key={row.key}><span>{row.name}<small>{changed(row)?`Previous: ${row.quantity} ${row.unit}`:''}</small></span><strong>{row.name==='Mouth Pieces'&&mouthpieceMethod==='Estimate'?'≈ ':''}{validCount(draft[row.key])?`${row.flavour?boxCount(draft[row.key]).label:draft[row.key]} ${row.unit}`:'Not counted'}</strong><button type="button" disabled={busy} onClick={()=>{setIndex(i);setReview(false);}}>Edit</button></div>)}
+     {items.map((row,i)=><div className="survey-review-row" key={row.key}><span>{remainingStockName(row)}<small>{changed(row)?`Previous: ${row.quantity} ${row.unit}`:''}</small></span><strong>{row.name==='Mouth Pieces'&&mouthpieceMethod==='Estimate'?'≈ ':''}{validCount(draft[row.key])?`${row.flavour?boxCount(draft[row.key]).label:draft[row.key]} ${row.unit}`:'Not counted'}</strong><button type="button" disabled={busy} onClick={()=>{setIndex(i);setReview(false);}}>Edit</button></div>)}
      {answered<items.length&&<p role="status">Count the remaining {items.length-answered} items before saving. Skipped items are not zero.</p>}
      <div className="stock-taking-actions"><button disabled={busy} onClick={onCancel}>Cancel</button><button disabled={busy||!ready||!!pendingOrders||answered!==items.length||!items.length} onClick={onSave}>{busy?'Saving…':'Save stock count'}</button></div>
    </>:item?<fieldset disabled={busy} className="survey-question">
-     {item.name==='Mouth Pieces'?<MouthpieceCounter value={draft[item.key]??''} method={mouthpieceMethod} onMethod={setMouthpieceMethod} onChange={value=>write(item.key,value)}/>:item.name==='Coal'?<CoalCounter value={draft[item.key]??''} size={coalSizes[item.key]??72} onSize={size=>setCoalSizes(current=>({...current,[item.key]:size}))} onChange={value=>write(item.key,value)}/>:item.flavour?<>
+     {item.name==='Mouth Pieces'?<MouthpieceCounter value={draft[item.key]??''} method={mouthpieceMethod} onMethod={setMouthpieceMethod} onChange={value=>write(item.key,value)}/>:item.name==='Coal'?<CoalCounter value={draft[item.key]??''} onChange={value=>write(item.key,value)}/>:item.flavour?<>
        <div className="survey-full-row"><label className="survey-whole-label" htmlFor="survey-whole">Full boxes</label>
        <div className="survey-stepper"><button type="button" aria-label="Fewer full boxes" onClick={()=>write(item.key,boxValue(Math.max(0,parts.full-1),parts.part))}>−</button><input id="survey-whole" type="number" min="0" max="10000000" step="1" inputMode="numeric" placeholder="Count" value={draft[item.key]===''?'':parts.full} onChange={e=>{const value=e.target.value;if(value===''){write(item.key,'');return;}if(/^\d+$/.test(value))write(item.key,boxValue(value,parts.part));}}/><button type="button" aria-label="More full boxes" onClick={()=>write(item.key,boxValue(parts.full+1,parts.part))}>＋</button></div></div>
        <p className="survey-whole-label">Part box</p><div className="survey-fractions" role="group" aria-label="Part of another box">{boxParts.map(part=><button type="button" key={part.label} aria-pressed={validCount(draft[item.key])&&parts.part===part.value} onClick={()=>write(item.key,boxValue(parts.full,part.value))}><FillBox small fill={part.value}/><span>{part.label}</span></button>)}</div>

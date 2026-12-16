@@ -25,3 +25,11 @@ test('coal boxes convert to pieces for both pack sizes and retain exact loose pi
  for(const args of [[-1,0,72],[1,1.5,72],[1,0,50],[10000000,0,72]])assert.throws(()=>coalPieces(...args));
  const lines=[{key:'c',name:'Coal',unit:'pieces',quantity:72}];assert.deepEqual(countPayload(lines,{c:coalPieces(1,12,36)}),{c:48});
 });
+
+ test('remaining equipment is counted explicitly without changing inventory keys',async()=>{
+ const {isRemainingStockItem,remainingStockName}=await import('./stockSurveyModel.js');
+ const lines=[{key:'9',name:'Kops',quantity:18,category:'equipment'},{key:'10',name:'Rotas',quantity:18,category:'equipment'},{key:'11',name:'Rota Tops',quantity:18,category:'equipment'},{key:'12',name:'Stove',quantity:2,category:'equipment'}];
+ assert.deepEqual(lines.filter(isRemainingStockItem).map(remainingStockName),['Rubber kops','Rotas','Rota lids']);
+ assert.deepEqual(surveyDraft(lines),{'9':'','10':'','11':'','12':'2'});
+ assert.deepEqual(countPayload(lines,{'9':'17','10':'16','11':'15','12':'2'}),{'9':17,'10':16,'11':15,'12':2});
+ });

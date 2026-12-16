@@ -1,5 +1,5 @@
 import StockSurvey from './StockSurvey.jsx';
-import {surveyDraft} from './stockSurveyModel.js';
+import {surveyDraft,isRemainingStockItem,remainingStockName} from './stockSurveyModel.js';
 import {createPortal} from 'react-dom';
 import { formHasChanges } from './formDirty.js';
 import { confirmDiscard, useUnsavedChanges } from "./unsavedChanges";
@@ -68,7 +68,7 @@ export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmi
   function renderCountRow(item) {
     const editing = editingKey === item.key;
     return <div className="stock-taking-row stock-count-row" key={item.key}>
-      <label htmlFor={`count-${item.key}`}><span className="stock-item-name"><StockItemPhoto name={item.name} />{item.name}</span><small>{item.unit}</small></label>
+      <label htmlFor={`count-${item.key}`}><span className="stock-item-name"><StockItemPhoto name={item.name} />{remainingStockName(item)}</span><small>{item.unit}</small></label>
       <span>{item.quantity.toFixed(2)}</span>
       {editing ? <input disabled={busy} autoFocus id={`count-${item.key}`} aria-label={`${item.name} counted ${item.unit}`} type="number" inputMode="decimal" min="0" step="0.001" placeholder="Count" value={draft[item.key] ?? ''} onChange={event=>setDraft(prev=>({...prev,[item.key]:event.target.value}))} /> : <strong>{draft[item.key] ?? '—'}</strong>}
       <button disabled={busy} onClick={()=>setEditingKey(editing ? null : item.key)}>{editing ? 'Done' : 'Edit'}</button>
@@ -82,10 +82,10 @@ export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmi
     <div className="stock-count-instruction"><p>Record what is physically remaining.</p><span ref={setSkipHost}/></div>
     {pendingOrders > 0 && <p role="status">Sync offline orders before confirming a count.</p>}
     {message && <p role="status">{message}</p>}
-    {!mode && <><div className="stock-taking-available"><h3>Available stock</h3>{lines.filter(item=>item.category!=='equipment').map(item=><div className="stock-taking-available-row" key={item.key}><span className="stock-item-name"><StockItemPhoto name={item.name} />{item.name}</span><strong>{item.quantity.toFixed(2)} {item.unit}</strong></div>)}{isAdmin && <details><summary>Equipment inventory</summary>{lines.filter(item=>item.category==='equipment').map(item=><p key={item.key}>{item.name}: {item.quantity} {item.unit}</p>)}</details>}</div>{!actionsHost && <div className="stock-taking-actions"><button disabled={loading || busy} onClick={()=>start('count')}>Stock Taking</button></div>}</>}
+    {!mode && <><div className="stock-taking-available"><h3>Available stock</h3>{lines.filter(isRemainingStockItem).map(item=><div className="stock-taking-available-row" key={item.key}><span className="stock-item-name"><StockItemPhoto name={item.name} />{remainingStockName(item)}</span><strong>{item.quantity.toFixed(2)} {item.unit}</strong></div>)}{isAdmin && <details><summary>Equipment inventory</summary>{lines.filter(item=>!isRemainingStockItem(item)).map(item=><p key={item.key}>{item.name}: {item.quantity} {item.unit}</p>)}</details>}</div>{!actionsHost && <div className="stock-taking-actions"><button disabled={loading || busy} onClick={()=>start('count')}>Stock Taking</button></div>}</>}
     {mode && <>
       <StockSurvey skipHost={skipHost} key={mode} lines={baseline} draft={draft} onChange={setDraft} busy={busy} ready={ready} pendingOrders={pendingOrders} onSave={save} onCancel={async()=>{if(await confirmDiscard()){setMode(null);setEditingKey(null);}}}/>
-      {isAdmin && <details><summary>Equipment inventory (unchanged unless edited)</summary>{baseline.filter(item=>item.category==='equipment').map(renderCountRow)}</details>}
+      {isAdmin && <details><summary>Equipment inventory (unchanged unless edited)</summary>{baseline.filter(item=>!isRemainingStockItem(item)).map(renderCountRow)}</details>}
     </>}
     {isAdmin && sessions.filter(row=>row.status==='closed').length > 0 && <details><summary>Previous remaining counts</summary><div className="stock-taking-history-dates" role="group" aria-label="Previous count dates">{sessions.filter(row=>row.status==='closed').map(row=><button type="button" className="stock-taking-history" aria-pressed={historyId===row.id} key={row.id} onClick={()=>setHistoryId(row.id===historyId?null:row.id)}>{formatTime(row.closed_at)}</button>)}</div>{history && <div>{Object.entries(history.closing).sort(([aKey,aCount],[bKey,bCount])=>{const a=lines.find(item=>item.key===aKey),b=lines.find(item=>item.key===bKey);return Number(!!a?.flavour)-Number(!!b?.flavour) || (a?.flavour && b?.flavour ? Number(bCount)-Number(aCount) : 0);}).filter(([key,count])=>lines.find(item=>item.key===key)?.category !== 'equipment' && (Number(count) !== 0 || Number(history.expected[key] ?? 0) !== 0)).map(([key,count])=><p key={key}>{lines.find(item=>item.key===key)?.name ?? key}: {count} · difference {(count-(history.expected[key]??0)).toFixed(3)}</p>)}{history.note && <p>{history.note}</p>}</div>}</details>}
   </section>;

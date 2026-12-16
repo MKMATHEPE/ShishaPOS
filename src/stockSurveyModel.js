@@ -1,5 +1,7 @@
 export const boxParts=[{label:'None',value:0},{label:'¼',value:1/4},{label:'⅓',value:1/3},{label:'½',value:1/2},{label:'⅔',value:2/3},{label:'¾',value:3/4}];
-export function surveyDraft(lines) {return Object.fromEntries(lines.map(item=>[item.key,item.category==='equipment'?String(item.quantity):'']));}
+export function isRemainingStockItem(item) {return item.category!=='equipment'||['Kops','Rubber kops','Rotas','Rota Tops','Rota lids'].includes(item.name);}
+export function remainingStockName(item) {return ({Kops:'Rubber kops','Rota Tops':'Rota lids'})[item.name]??item.name;}
+export function surveyDraft(lines) {return Object.fromEntries(lines.map(item=>[item.key,!isRemainingStockItem(item)?String(item.quantity):'']));}
 export function validCount(raw) {return raw!==''&&raw!=null&&Number.isFinite(Number(raw))&&Number(raw)>=0&&Number(raw)<=10000000;}
 export function boxValue(full,part) {return String(Math.round((Number(full)+Number(part))*1000)/1000);}
 export function boxCount(raw) {
