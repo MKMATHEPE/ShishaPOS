@@ -1553,3 +1553,20 @@ html .stock-count-instruction button.stock-survey-skip,
 html .stock-count-instruction button.stock-survey-skip:hover,
 html .stock-count-instruction button.stock-survey-skip:active,
 html .stock-count-instruction button.stock-survey-skip:focus { background:transparent!important; background-image:none!important; border:0!important; box-shadow:none!important; }
+
+/* Shared separate-button counters across all stock-taking cards. */
+.stock-survey .survey-unit-count { display:flex; flex-direction:column; align-items:stretch; gap:8px; margin:12px 0; }
+.stock-survey .survey-unit-count .survey-whole-label { margin:0; }
+.stock-survey .survey-stepper { width:100%; gap:10px; border:0; border-radius:0; overflow:visible; }
+html .stock-survey .survey-stepper button { flex:0 0 44px; width:44px; min-width:44px; height:44px; min-height:44px; padding:6px; border:0; border-radius:10px; background:var(--cp-surface-2,rgba(128,128,128,.12)); box-shadow:none; font-size:24px; line-height:1; }
+html .stock-survey .survey-stepper input { flex:1; width:0; min-width:0; height:44px; min-height:44px; padding:6px 4px!important; border:0!important; border-bottom:1px solid var(--cp-line)!important; border-radius:0!important; background:transparent!important; box-shadow:none!important; text-align:center; font-size:16px; appearance:textfield; }
+.stock-survey .survey-stepper input::-webkit-inner-spin-button,
+.stock-survey .survey-stepper input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+.stock-survey .survey-stepper input::placeholder { color:var(--cp-muted); opacity:.75; font-size:14px; }
+html .stock-survey .survey-stepper input:focus-visible { outline:2px solid var(--cp-line); outline-offset:3px; }
+.stock-survey .survey-unit-count + .stock-taking-actions { margin-top:12px; }
+.stock-survey .survey-unit-count + .stock-taking-actions button { min-height:40px; padding:8px 12px; }
+
+.stock-survey .survey-full-row { flex-direction:column; align-items:stretch; gap:8px; }
+.stock-survey .survey-full-row .survey-whole-label { margin:0; }
+.stock-survey .survey-stepper button:disabled { opacity:.4; cursor:default; }

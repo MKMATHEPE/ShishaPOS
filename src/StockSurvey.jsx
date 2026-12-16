@@ -26,10 +26,14 @@ export default function StockSurvey({lines,draft,onChange,busy,ready,pendingOrde
        <div className="survey-stepper"><button type="button" aria-label="Fewer full boxes" onClick={()=>write(item.key,boxValue(Math.max(0,parts.full-1),parts.part))}>−</button><input id="survey-whole" type="number" min="0" max="10000000" step="1" inputMode="numeric" placeholder="Count" value={draft[item.key]===''?'':parts.full} onChange={e=>{const value=e.target.value;if(value===''){write(item.key,'');return;}if(/^\d+$/.test(value))write(item.key,boxValue(value,parts.part));}}/><button type="button" aria-label="More full boxes" onClick={()=>write(item.key,boxValue(parts.full+1,parts.part))}>＋</button></div></div>
        <p className="survey-whole-label">Part box</p><div className="survey-fractions" role="group" aria-label="Part of another box">{boxParts.map(part=><button type="button" key={part.label} aria-pressed={validCount(draft[item.key])&&parts.part===part.value} onClick={()=>write(item.key,boxValue(parts.full,part.value))}><FillBox small fill={part.value}/><span>{part.label}</span></button>)}</div>
        <div className="survey-total"><span>Total</span><strong>{validCount(draft[item.key])?`${parts.label} boxes`:'Not counted'}</strong></div>
-     </>:<>
-       <label htmlFor="survey-quantity">Remaining {item.unit}</label><input id="survey-quantity" type="number" min="0" max="10000000" step="0.001" inputMode="decimal" placeholder="Enter count" value={draft[item.key]??''} onChange={e=>write(item.key,e.target.value)}/>
-       <button type="button" onClick={()=>write(item.key,'0')}>None left · 0</button>
-     </>}
+     </>:<div className="survey-unit-count">
+       <label className="survey-whole-label" htmlFor="survey-quantity">Remaining {item.unit}</label>
+       <div className="survey-stepper">
+         <button type="button" aria-label="Fewer remaining units" disabled={!Number(draft[item.key])} onClick={()=>write(item.key,String(Math.max(0,Number(draft[item.key])-1)))}>−</button>
+         <input id="survey-quantity" type="number" min="0" max="10000000" step="1" inputMode="numeric" placeholder="Enter count" value={draft[item.key]??''} onChange={e=>{const value=e.target.value;if(value===''||(/^\d+$/.test(value)&&Number(value)<=10000000))write(item.key,value);}}/>
+         <button type="button" aria-label="More remaining units" disabled={Number(draft[item.key])>=10000000} onClick={()=>write(item.key,String(Number(draft[item.key]||0)+1))}>＋</button>
+       </div>
+     </div>}
      <div className="stock-taking-actions"><button type="button" disabled={busy||index===0} onClick={()=>setIndex(index-1)}>Back</button><button type="button" disabled={!validCount(draft[item.key])} onClick={next}>{index===items.length-1?'Review counts':'Next →'}</button></div>
    </fieldset>:<p>No stock items available to count.</p>}
  </div>;
