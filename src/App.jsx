@@ -1070,7 +1070,7 @@ export default function App() {
 
           <div style={styles.panelHeader}>
             <div style={styles.sectionHeaderLabel}>Flavour</div>
-            <div style={styles.panelHint}>{flavourMode==='mix'?`Choose two · ${mixFlavours.length}/2`:"Choose one"}</div>
+            <div style={{...styles.panelHint,...(flavourMode==='mix'&&mixFlavours.length<2?{color:darkMode?'#f87171':'#c62828'}:{})}} role="status">{flavourMode==='mix'?(mixFlavours.length===0?'Select two flavours to mix':mixFlavours.length===1?'Choose one more flavour':'Two flavours selected'):"Choose one"}</div>
           </div>
           <div style={styles.flavourGrid}>
             {FLAVOURS.map((f, fi) => (
@@ -1118,7 +1118,7 @@ export default function App() {
               >
                 <span>{saleSaving ? "Saving…" : blocked
                   ? `No ${blockedItem} available · ${selectedFlavour.name}`
-                  : `Confirm · ${selectedFlavour.name}`
+                  : `Confirm · ${flavourMode==='mix'?mixFlavours.map(part=>part.name).join(' + '):selectedFlavour.name}`
                 }</span>
                 {!blocked && <strong>{formatCurrency(prices[orderType])} →</strong>}
               </button>
