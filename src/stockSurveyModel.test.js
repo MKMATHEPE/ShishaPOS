@@ -53,3 +53,11 @@ test('tapping a selected part clears the fraction and preserves full boxes',asyn
  assert.equal(toggleBoxPart('',1/2),'0.5');
  assert.equal(toggleBoxPart('0.5',1/2),'0');
 });
+
+test('save summary separates freshly counted items from retained counts',async()=>{
+ const {stockCountSummary}=await import('./stockSurveyModel.js');
+ const lines=[{key:'f',name:'Mint',quantity:2,flavour:{}},{key:'c',name:'Coal',quantity:36},{key:'e',name:'Stove',category:'equipment',quantity:2}];
+ assert.equal(stockCountSummary(lines,{f:'0',c:'',e:'2'}),'1 counted · 1 kept unchanged');
+ assert.equal(stockCountSummary(lines,{f:'2',c:'36',e:'2'}),'2 counted · 0 kept unchanged');
+ assert.equal(stockCountSummary(lines,{}),'0 counted · 2 kept unchanged');
+});

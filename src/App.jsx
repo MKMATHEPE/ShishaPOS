@@ -1,3 +1,4 @@
+import {clearStockCount} from './stockCountRecovery.js';
 import CalendarTimeRange from './CalendarTimeRange.jsx';
 import {pipeReturns} from './pipeReturns.js';
 import {tradingDay,tradingBounds} from './tradingDay.js';
@@ -378,7 +379,9 @@ export default function App() {
   const setStockView = async view => {
     if (view === stockView && !stockCounting) return;
     if (!await confirmDiscard()) return;
-    if (stockCounting) { setStockCountReset(value=>value+1); setStockCounting(false); }
+    if (stockCounting) {
+      try { clearStockCount(window.localStorage,activeUser?.id); } catch { return; }
+      setStockCountReset(value=>value+1); setStockCounting(false); }
     updateStockView(view);
   };
   const [editingEquipmentId, setEditingEquipmentId] = useState(null);
@@ -1514,7 +1517,7 @@ export default function App() {
                 </div>
                 <div className="stock-record-action-slot" ref={setStockTakingActionsHost}/></div>
                 <div role="tabpanel" id="stock-taking" aria-labelledby="stock-tab-taking" style={{ display: !isAdmin || stockView === "taking" ? "block" : "none" }}>
-                <StockTaking key={stockCountReset} onCountingChange={setStockCounting} actionsHost={stockTakingActionsHost} showRecordAction={!isAdmin || stockView==="taking"} isAdmin={isAdmin} stock={stock} pendingOrders={pendingOrderCount} refreshStock={async () => {
+                <StockTaking key={`${activeUser?.id}:${stockCountReset}`} ownerId={activeUser?.id} onCountingChange={setStockCounting} actionsHost={stockTakingActionsHost} showRecordAction={!isAdmin || stockView==="taking"} isAdmin={isAdmin} stock={stock} pendingOrders={pendingOrderCount} refreshStock={async () => {
                   const latest = await fetchStock();
                   if (latest) setStock(latest);
                   return latest;

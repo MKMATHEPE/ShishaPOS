@@ -27,3 +27,9 @@ export function toggleBoxPart(raw,selectedPart) {
  const {full,part}=boxCount(raw);
  return boxValue(full,validCount(raw)&&part===selectedPart?0:selectedPart);
 }
+
+export function stockCountSummary(lines,draft) {
+ const items=lines.filter(isRemainingStockItem);
+ const counted=items.filter(item=>validCount(draft[item.key])).length;
+ return `${counted} counted · ${items.length-counted} kept unchanged`;
+}

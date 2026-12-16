@@ -1,23 +1,32 @@
+import {readStockCount,writeStockCount,clearStockCount} from './stockCountRecovery.js';
 import StockSurvey from './StockSurvey.jsx';
-import {surveyDraft,retainedCountDraft,isRemainingStockItem,remainingStockName} from './stockSurveyModel.js';
+import {surveyDraft,stockCountSummary,retainedCountDraft,isRemainingStockItem,remainingStockName} from './stockSurveyModel.js';
 import {createPortal} from 'react-dom';
 import { formHasChanges } from './formDirty.js';
 import { confirmDiscard, useUnsavedChanges } from "./unsavedChanges";
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import StockItemPhoto from './StockItemPhoto.jsx';
 import { supabase } from './supabase';
 import { stockLines, countPayload } from './stockTakingModel';
 
-export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmin, actionsHost, showRecordAction=true, onCountingChange }) {
+export default function StockTaking({ ownerId, stock, refreshStock, pendingOrders, isAdmin, actionsHost, showRecordAction=true, onCountingChange }) {
   const [sessions, setSessions] = useState([]);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState(null);
+  const [restoredProgress,setRestoredProgress]=useState(null);
+  const [recoveryAvailable,setRecoveryAvailable]=useState(()=>{try{return !!readStockCount(window.localStorage,ownerId);}catch{return true;}});
   const [skipHost,setSkipHost]=useState(null);
   useEffect(()=>{onCountingChange?.(!!mode);},[mode,onCountingChange]);
   const [draft, setDraft] = useState({});
   const [baseline, setBaseline] = useState([]);
   const [message, setMessage] = useState('');
+  const persistProgress=useCallback(progress=>{
+    if(!mode)return;
+    try { writeStockCount(window.localStorage,ownerId,{baseline,draft,progress}); setRecoveryAvailable(true); }
+    catch { setMessage('Your count is kept on this page, but this device could not save a recovery copy.'); }
+  },[mode,ownerId,baseline,draft]);
+
   const [busy, setBusy] = useState(false);
   const saveRunning = useRef(false);
   const [historyId, setHistoryId] = useState(null);
@@ -46,7 +55,10 @@ export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmi
       const latest = await refreshStock();
       if (!latest) throw new Error('Connect to refresh stock before counting.');
       const snapshot = stockLines(latest);
-      setEditingKey(null); setBaseline(snapshot); setDraft(surveyDraft(snapshot)); setMode(action);
+      const saved=readStockCount(window.localStorage,ownerId);
+      setRestoredProgress(saved?.progress??null);
+      setEditingKey(null); setBaseline(saved?.baseline??snapshot); setDraft(saved?.draft??surveyDraft(snapshot)); setMode(action);
+      if(saved)setMessage('Unfinished count restored.');
     } catch (error) { setMessage(error.message); }
     finally { setBusy(false); }
   };
@@ -60,8 +72,9 @@ export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmi
       const { data, error } = await supabase.rpc('record_pos_stocktake', { action: mode, counts, expected_counts: expected, closing_note: '' });
       if (error) throw error;
       if (!data) throw new Error("Stock count was not confirmed. Please try again.");
-      setMode(null); setEditingKey(null);
-      await refreshStock(); await load(); setMessage('Stock record saved.');
+      try { clearStockCount(window.localStorage,ownerId); } catch { /* Saving is already confirmed by the database. */ }
+      setRecoveryAvailable(false); setMode(null); setEditingKey(null);
+      await refreshStock(); await load(); setMessage(`Stock record saved. ${stockCountSummary(baseline,draft)}.`);
     } catch(error) { setMessage(error.message || 'Could not save. Refresh stock and try again.'); }
     finally { saveRunning.current = false; setBusy(false); }
   };
@@ -82,9 +95,10 @@ export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmi
     <div className="stock-count-instruction"><p>Record what is physically remaining.</p><span ref={setSkipHost}/></div>
     {pendingOrders > 0 && <p role="status">Sync offline orders before confirming a count.</p>}
     {message && <p role="status">{message}</p>}
+    {!mode&&recoveryAvailable&&<div className="stock-taking-actions"><button type="button" disabled={busy} onClick={()=>start('count')}>Resume unfinished count</button><button type="button" disabled={busy} onClick={()=>{try{clearStockCount(window.localStorage,ownerId);setRecoveryAvailable(false);setMessage('Unfinished count discarded.');}catch{setMessage('Could not discard the saved draft. Please try again.');}}}>Discard draft</button></div>}
     {!mode && <><div className="stock-taking-available"><h3>Available stock</h3>{lines.filter(isRemainingStockItem).map(item=><div className="stock-taking-available-row" key={item.key}><span className="stock-item-name">{remainingStockName(item)}</span><strong>{item.quantity.toFixed(2)} {item.unit}</strong></div>)}{isAdmin && <details><summary>Equipment inventory</summary>{lines.filter(item=>!isRemainingStockItem(item)).map(item=><p key={item.key}>{item.name}: {item.quantity} {item.unit}</p>)}</details>}</div>{!actionsHost && <div className="stock-taking-actions"><button disabled={loading || busy} onClick={()=>start('count')}>Stock Taking</button></div>}</>}
     {mode && <>
-      <StockSurvey skipHost={skipHost} key={mode} lines={baseline} draft={draft} onChange={setDraft} busy={busy} ready={ready} pendingOrders={pendingOrders} onSave={save} onCancel={async()=>{if(await confirmDiscard()){setMode(null);setEditingKey(null);}}}/>
+      <StockSurvey initialProgress={restoredProgress} onProgress={persistProgress} skipHost={skipHost} key={mode} lines={baseline} draft={draft} onChange={setDraft} busy={busy} ready={ready} pendingOrders={pendingOrders} onSave={save} onCancel={async()=>{if(await confirmDiscard()){try{clearStockCount(window.localStorage,ownerId);}catch{setMessage('Could not clear the saved draft. Please try again.');return;}setRecoveryAvailable(false);setMode(null);setEditingKey(null);}}}/>
       {isAdmin && <details><summary>Equipment inventory (unchanged unless edited)</summary>{baseline.filter(item=>!isRemainingStockItem(item)).map(renderCountRow)}</details>}
     </>}
     {isAdmin && sessions.filter(row=>row.status==='closed').length > 0 && <details><summary>Previous remaining counts</summary><div className="stock-taking-history-dates" role="group" aria-label="Previous count dates">{sessions.filter(row=>row.status==='closed').map(row=><button type="button" className="stock-taking-history" aria-pressed={historyId===row.id} key={row.id} onClick={()=>setHistoryId(row.id===historyId?null:row.id)}>{formatTime(row.closed_at)}</button>)}</div>{history && <div>{Object.entries(history.closing).sort(([aKey,aCount],[bKey,bCount])=>{const a=lines.find(item=>item.key===aKey),b=lines.find(item=>item.key===bKey);return Number(!!a?.flavour)-Number(!!b?.flavour) || (a?.flavour && b?.flavour ? Number(bCount)-Number(aCount) : 0);}).filter(([key,count])=>lines.find(item=>item.key===key)?.category !== 'equipment' && (Number(count) !== 0 || Number(history.expected[key] ?? 0) !== 0)).map(([key,count])=><p key={key}>{lines.find(item=>item.key===key)?.name ?? key}: {count} · difference {(count-(history.expected[key]??0)).toFixed(3)}</p>)}{history.note && <p>{history.note}</p>}</div>}</details>}

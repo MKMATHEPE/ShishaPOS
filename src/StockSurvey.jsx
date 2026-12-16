@@ -1,14 +1,15 @@
 import {createPortal} from 'react-dom';
 import MouthpieceCounter from './MouthpieceCounter.jsx';
 import CoalCounter from './CoalCounter.jsx';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {boxParts,boxCount,boxValue,toggleBoxPart,validCount,isRemainingStockItem,remainingStockName} from './stockSurveyModel.js';
 function FillBox({fill=1,small=false}) {return <span className={`survey-fill-box${small?' is-small':''}`} aria-hidden="true"><i style={{height:`${fill*100}%`}}/></span>;}
-export default function StockSurvey({lines,draft,onChange,busy,ready,pendingOrders,onSave,onCancel,skipHost}) {
+export default function StockSurvey({lines,draft,onChange,busy,ready,pendingOrders,onSave,onCancel,skipHost,initialProgress,onProgress}) {
  const items=lines.filter(isRemainingStockItem);
- const [index,setIndex]=useState(0),[review,setReview]=useState(false);
- const [mouthpieceMethod,setMouthpieceMethod]=useState('Exact');
- const [editingReview,setEditingReview]=useState(false);
+ const [index,setIndex]=useState(()=>Math.max(0,Math.min(items.length-1,Number.isInteger(initialProgress?.index)?initialProgress.index:0))),[review,setReview]=useState(initialProgress?.review===true);
+ const [mouthpieceMethod,setMouthpieceMethod]=useState(initialProgress?.mouthpieceMethod==='Estimate'?'Estimate':'Exact');
+ const [editingReview,setEditingReview]=useState(initialProgress?.editingReview===true);
+ useEffect(()=>{onProgress?.({index,review,mouthpieceMethod,editingReview});},[onProgress,index,review,mouthpieceMethod,editingReview]);
  const item=items[index],answered=items.filter(row=>validCount(draft[row.key])).length;
  const write=(key,value)=>onChange(current=>({...current,[key]:value}));
  const next=()=>{if(editingReview){setEditingReview(false);setReview(true);return;}if(index<items.length-1)setIndex(index+1);else setReview(true);};
@@ -19,7 +20,7 @@ export default function StockSurvey({lines,draft,onChange,busy,ready,pendingOrde
    {!review && item && skipHost && createPortal(<button type="button" className="stock-survey-skip" disabled={busy} onClick={next}><span aria-hidden="true">»</span><span>SKIP</span></button>,skipHost)}
    <div className="stock-survey-heading"><h3>{review?'Review counts':item?remainingStockName(item):'Stock Taking'}</h3><small>{review?`${answered}/${items.length} counted`:`${index+1} of ${items.length}`}</small></div>
    {review?<>
-     {items.map((row,i)=>({row,index:i})).sort((a,b)=>Number(validCount(draft[a.row.key]))-Number(validCount(draft[b.row.key]))).map(({row,index:rowIndex})=><button type="button" className="survey-review-row" key={row.key} disabled={busy} aria-label={`Edit ${remainingStockName(row)} count`} onClick={()=>{setIndex(rowIndex);setEditingReview(true);setReview(false);}}><span className="survey-review-item"><span className="stock-item-name">{remainingStockName(row)}</span>{changed(row)&&<small>Previous: {row.quantity} {row.unit}</small>}</span><strong className={validCount(draft[row.key])?'':'is-uncounted'}>{validCount(draft[row.key])&&row.name==='Mouth Pieces'&&mouthpieceMethod==='Estimate'?'≈ ':''}{validCount(draft[row.key])?`${row.flavour?boxCount(draft[row.key]).label:draft[row.key]} ${row.unit}`:`${row.flavour?boxCount(row.quantity).label:row.quantity} ${row.unit} · Unchanged`}</strong><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m16 3 5 5-12 12-6 1 1-6Z"/><path d="m14 5 5 5"/></svg></button>)}
+     {items.map((row,i)=>({row,index:i})).sort((a,b)=>Number(validCount(draft[a.row.key]))-Number(validCount(draft[b.row.key]))).map(({row,index:rowIndex})=><button type="button" className="survey-review-row" key={row.key} disabled={busy} aria-label={`Edit ${remainingStockName(row)} count`} onClick={()=>{setIndex(rowIndex);setEditingReview(true);setReview(false);}}><span className="survey-review-item"><span className="stock-item-name">{remainingStockName(row)}</span>{changed(row)&&<small>Previous: {row.quantity} {row.unit}</small>}</span><strong className={validCount(draft[row.key])?'':'is-uncounted'}>{validCount(draft[row.key])&&row.name==='Mouth Pieces'&&mouthpieceMethod==='Estimate'?'≈ ':''}{validCount(draft[row.key])?`${row.flavour?boxCount(draft[row.key]).label:draft[row.key]} ${row.unit}`:`${row.flavour?boxCount(row.quantity).label:row.quantity} ${row.unit}`}</strong><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m16 3 5 5-12 12-6 1 1-6Z"/><path d="m14 5 5 5"/></svg></button>)}
      {answered<items.length&&<p className="survey-review-notice" role="status">{items.length-answered} {items.length-answered===1?'skipped item keeps its previous count':'skipped items keep their previous counts'}.</p>}
      <div className="stock-taking-actions"><button disabled={busy} onClick={onCancel}>Cancel</button><button disabled={busy||!ready||!!pendingOrders||invalid||!items.length} onClick={onSave}>{busy?'Saving…':'Save stock count'}</button></div>
    </>:item?<fieldset disabled={busy} className="survey-question">
