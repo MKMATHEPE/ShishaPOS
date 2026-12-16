@@ -61,3 +61,10 @@ test('save summary separates freshly counted items from retained counts',async()
  assert.equal(stockCountSummary(lines,{f:'2',c:'36',e:'2'}),'2 counted · 0 kept unchanged');
  assert.equal(stockCountSummary(lines,{}),'0 counted · 2 kept unchanged');
 });
+
+test('hookahs hoses and metalic pipes are included as remaining equipment',async()=>{
+ const {isRemainingStockItem,remainingStockName}=await import('./stockSurveyModel.js');
+ const rows=[{key:'13',name:'Hookah Pipe',category:'equipment',quantity:20},{key:'15',name:'Silicon Hose',category:'equipment',quantity:0},{key:'16',name:'Metalic Pipes',category:'equipment',quantity:0}];
+ assert.deepEqual(rows.filter(isRemainingStockItem).map(remainingStockName),['Hookahs','Silicon Hose','Metalic Pipes']);
+ assert.deepEqual(surveyDraft(rows),{'13':'','15':'','16':''});
+});
