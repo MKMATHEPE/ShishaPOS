@@ -1607,3 +1607,5 @@ html[data-theme="dark"] .stock-survey button.survey-review-row { border-bottom-c
 .flavour-pop.d-7 { --flavour-photo:url('/brand/sheik-money.png'); }
 
 .flavour-pop.flavour-mix-card { --flavour-photo:linear-gradient(135deg,#28352f,#66503f); }
+
+.stock-taking .stock-count-recorder { margin:4px 0 12px; color:var(--cp-muted); font-size:10px; line-height:1.4; }

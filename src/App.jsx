@@ -1521,7 +1521,7 @@ export default function App() {
                 </div>
                 <div className="stock-record-action-slot" ref={setStockTakingActionsHost}/></div>
                 <div role="tabpanel" id="stock-taking" aria-labelledby="stock-tab-taking" style={{ display: !isAdmin || stockView === "taking" ? "block" : "none" }}>
-                <StockTaking key={`${activeUser?.id}:${stockCountReset}`} ownerId={activeUser?.id} onCountingChange={setStockCounting} actionsHost={stockTakingActionsHost} showRecordAction={!isAdmin || stockView==="taking"} isAdmin={isAdmin} stock={stock} pendingOrders={pendingOrderCount} refreshStock={async () => {
+                <StockTaking users={users} canViewRecorder={["Admin","Manager"].includes(activeUser?.role)} key={`${activeUser?.id}:${stockCountReset}`} ownerId={activeUser?.id} onCountingChange={setStockCounting} actionsHost={stockTakingActionsHost} showRecordAction={!isAdmin || stockView==="taking"} isAdmin={isAdmin} stock={stock} pendingOrders={pendingOrderCount} refreshStock={async () => {
                   const latest = await fetchStock();
                   if (latest) setStock(latest);
                   return latest;
