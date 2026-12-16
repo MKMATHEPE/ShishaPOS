@@ -1,3 +1,4 @@
+import {FLAVOURS,makeMix,mixParts} from './flavours.js';
 import {clearStockCount} from './stockCountRecovery.js';
 import CalendarTimeRange from './CalendarTimeRange.jsx';
 import {pipeReturns} from './pipeReturns.js';
@@ -44,30 +45,25 @@ import {
 import { persistSale, syncPendingSales, syncRetryDelay } from "./salePersistence.js";
 import { getOfflineOrders, queueOfflineOrder, removeOfflineOrder } from "./offlineOrders";
 
-const FLAVOURS = [
-  { id: "lk", name: "Lady Killer", short: "LK", icon: "🌹", bg: "#fff1f2", color: "#be123c", border: "#fecdd3" },
-  { id: "mc", name: "Mint Cream", short: "MC", icon: "🍃", bg: "#ecfdf5", color: "#047857", border: "#a7f3d0" },
-  { id: "bn", name: "Berlin Nights", short: "BN", icon: "🌙", bg: "#f6f4ef", color: "#4a4843", border: "#d8d4cb" },
-  { id: "gm", name: "Gum & Mint", short: "GM", icon: "🫧", bg: "#f0fdfa", color: "#0f766e", border: "#99f6e4" },
-  { id: "jk", name: "Joker", short: "JK", icon: "🃏", bg: "#fffbeb", color: "#b45309", border: "#fde68a" },
-  { id: "hh", name: "Honey Hunter", short: "HH", icon: "🍯", bg: "#fff7ed", color: "#c2410c", border: "#fed7aa" },
-];
+
 
 const FLAVOUR_PHOTOS = {
   lk: "/brand/lady-killer.webp", mc: "/brand/cream-mint.webp",
   bn: "/brand/berlin-nights.jpg", gm: "/brand/gum-mint.webp",
   jk: "/brand/joker.jpg", hh: "/brand/honey-hunter.jpg",
+  l66: "/brand/love-66.png", sm: "/brand/sheik-money.png",
 };
 
 function FlavourThumbnail({ flavour, compact = false }) {
   const name = typeof flavour === "string" ? flavour : flavour?.name;
   const match = FLAVOURS.find(item => item.id === flavour?.id || item.name === name);
-  if (!match) return <span aria-hidden="true">{flavour?.icon ?? "🌿"}</span>;
+  if (!match || !FLAVOUR_PHOTOS[match.id]) return <span aria-hidden="true">{flavour?.icon ?? "🌿"}</span>;
   return <img className={`flavour-thumbnail${compact ? " flavour-thumbnail--compact" : ""}`} src={FLAVOUR_PHOTOS[match.id]} alt="" loading="eager" decoding="async" />;
 }
 
 function normalizeFlavour(f) {
   if (f && typeof f === 'object') return f;
+  const parts=mixParts(f);if(parts)return makeMix(parts);
   return FLAVOURS.find(fl => fl.name === f) ?? { id: 'unknown', name: f ?? 'Unknown', short: '?', icon: '🌿', bg: '#f6f4ef', color: '#6c6a65', border: '#d8d4cb' };
 }
 
@@ -84,6 +80,8 @@ const FLAVOUR_PER_SALE = {
   hh: 1 / 3.5,  // Honey Hunter  — 1/3.5 box
   mc: 1 / 4,    // Mint Cream    — 1/4 box
   gm: 1 / 4,    // Gum & Mint    — 1/4 box
+  l66: 1 / 3.5,
+  sm: 1 / 3.5,
 };
 
 // How many pieces are in each restock unit
@@ -425,6 +423,8 @@ export default function App() {
   const [orderType, setOrderType] = useState("full");
   const [payMethod, setPayMethod] = useState("card");
   const [selectedFlavour, setSelectedFlavour] = useState(null);
+  const [flavourMode,setFlavourMode]=useState('single');
+  const [mixFlavours,setMixFlavours]=useState([]);
   const [flash, setFlash] = useState(null);
   const [undoTarget, setUndoTarget] = useState(null);
   const [activeTab, updateActiveTab] = useState("pos");
@@ -450,7 +450,7 @@ export default function App() {
     const defaults = [
       { id: 1,  name: "Coal",         category: "consumable", quantity: 72, unit: "pieces",  lowThreshold: 10 },
       { id: 14, name: "Flavour", category: "consumable", unit: "boxes", lowThreshold: 1,
-        subItems: FLAVOURS.map(f => ({ id: f.id, name: f.name, icon: f.icon, color: f.color, bg: f.bg, quantity: 10 })) },
+        subItems: FLAVOURS.map(f => ({ id: f.id, name: f.name, icon: f.icon, color: f.color, bg: f.bg, quantity: ["l66","sm"].includes(f.id)?0:10 })) },
       { id: 8,  name: "Mouth Pieces", category: "consumable", quantity: 50, unit: "pieces",  lowThreshold: 10 },
       { id: 9,  name: "Kops",         category: "equipment",  quantity: 5,  unit: "units",   lowThreshold: 1 },
       { id: 10, name: "Rotas",        category: "equipment",  quantity: 8,  unit: "units",   lowThreshold: 2 },
@@ -763,7 +763,7 @@ export default function App() {
       const orderForDisplay = { ...order, pendingSync: result.pendingSync };
       setOrders((prev) => [...prev, orderForDisplay]);
       if (["Admin", "Manager"].includes(activeUser?.role)) setManagerCurrentOrders((prev) => [...prev, orderForDisplay]);
-      setSelectedFlavour(null);
+      setSelectedFlavour(null); setMixFlavours([]);
 
       if (result.pendingSync) {
         setPendingOrderCount(count => count + 1);
@@ -1070,20 +1070,21 @@ export default function App() {
 
           <div style={styles.panelHeader}>
             <div style={styles.sectionHeaderLabel}>Flavour</div>
-            <div style={styles.panelHint}>Choose one</div>
+            <div style={styles.panelHint}>{flavourMode==='mix'?`Choose two · ${mixFlavours.length}/2`:"Choose one"}</div>
           </div>
           <div style={styles.flavourGrid}>
             {FLAVOURS.map((f, fi) => (
               <button
                 key={f.id}
-                onClick={() => setSelectedFlavour(f)}
+                onClick={() => {if(flavourMode==='single'){setSelectedFlavour(f);return;}const next=mixFlavours.some(part=>part.id===f.id)?mixFlavours.filter(part=>part.id!==f.id):[...mixFlavours,f].slice(0,2);setMixFlavours(next);setSelectedFlavour(makeMix(next));}}
+                disabled={saleSaving||(flavourMode==='mix'&&mixFlavours.length===2&&!mixFlavours.some(part=>part.id===f.id))}
                 className={`flavour-pop d-${fi}`}
-                aria-pressed={selectedFlavour?.id === f.id}
+                aria-pressed={(flavourMode==='mix'?mixFlavours.some(part=>part.id===f.id):selectedFlavour?.id === f.id)}
                 style={{
                   ...styles.flavourBtn,
-                  background: flash === f.id ? f.color : selectedFlavour?.id === f.id ? f.color : f.bg,
-                  color: flash === f.id ? "#fff" : selectedFlavour?.id === f.id ? "#fff" : "#0a0a0a",
-                  border: `1px solid ${selectedFlavour?.id === f.id ? "#f6f4ef" : "#292929"}`,
+                  background: flash === f.id ? f.color : (flavourMode==='mix'?mixFlavours.some(part=>part.id===f.id):selectedFlavour?.id === f.id) ? f.color : f.bg,
+                  color: flash === f.id ? "#fff" : (flavourMode==='mix'?mixFlavours.some(part=>part.id===f.id):selectedFlavour?.id === f.id) ? "#fff" : "#0a0a0a",
+                  border: `1px solid ${(flavourMode==='mix'?mixFlavours.some(part=>part.id===f.id):selectedFlavour?.id === f.id) ? "#f6f4ef" : "#292929"}`,
                   transform: "none",
                   boxShadow: "none",
                   transition: "box-shadow 140ms ease, border-color 140ms ease",
@@ -1092,12 +1093,15 @@ export default function App() {
                 <span style={styles.flavourIcon}>{f.icon}</span>
                 <span style={styles.flavourName}>{f.name}</span>
                 {flavourCounts[f.id] ? (
-                  <span style={{ ...styles.flavourCount, background: selectedFlavour?.id === f.id ? "#fff" : f.color, color: selectedFlavour?.id === f.id ? f.color : "#fff" }}>
+                  <span style={{ ...styles.flavourCount, background: (flavourMode==='mix'?mixFlavours.some(part=>part.id===f.id):selectedFlavour?.id === f.id) ? "#fff" : f.color, color: (flavourMode==='mix'?mixFlavours.some(part=>part.id===f.id):selectedFlavour?.id === f.id) ? f.color : "#fff" }}>
                     {flavourCounts[f.id]}
                   </span>
                 ) : null}
               </button>
             ))}
+            <button type="button" className="flavour-pop flavour-mix-card" aria-pressed={flavourMode==='mix'} disabled={saleSaving} onClick={()=>{setFlavourMode(flavourMode==='mix'?'single':'mix');setSelectedFlavour(null);setMixFlavours([]);}} style={styles.flavourBtn}>
+              <span style={styles.flavourIcon}>↔</span><span style={styles.flavourName}>Mix</span>
+            </button>
           </div>
 
           {selectedFlavour && (() => {

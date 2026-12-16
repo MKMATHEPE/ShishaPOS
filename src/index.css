@@ -1601,3 +1601,9 @@ html[data-theme="dark"] .stock-survey button.survey-review-row { border-bottom-c
 .stock-taking-available-row.stock-comparison-row > :not(:first-child) { text-align:right; justify-self:stretch; }
 .stock-used-quantity { font-variant-numeric:tabular-nums; }
 @media(max-width:420px) { .stock-comparison-labels,.stock-taking-available-row.stock-comparison-row { gap:6px; font-size:10px; } }
+
+.flavour-pop:disabled { opacity:.45; cursor:default; }
+.flavour-pop.d-6 { --flavour-photo:url('/brand/love-66.png'); }
+.flavour-pop.d-7 { --flavour-photo:url('/brand/sheik-money.png'); }
+
+.flavour-pop.flavour-mix-card { --flavour-photo:linear-gradient(135deg,#28352f,#66503f); }

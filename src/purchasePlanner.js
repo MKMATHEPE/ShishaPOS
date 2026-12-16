@@ -1,3 +1,4 @@
+import {flavourServing} from './flavours.js';
 const DAY = 86400000;
 const zaDate = value => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
 const dayDate = key => new Date(`${key}T00:00:00Z`);
@@ -18,12 +19,12 @@ export function planWeekend(stock, orders, usage, packs, now = new Date()) {
   if (first) for (let date = dayDate(first); date < today; date = new Date(+date + DAY)) days[date.getUTCDay()]++;
   const totalDays = days.reduce((a, b) => a + b, 0);
   const estimate = matching => [5, 6, 0, 1, 2].reduce((sum, weekday) => {
-    const count = matching.filter(order => dayDate(zaDate(order.time)).getUTCDay() === weekday).length;
-    return sum + (days[weekday] ? count / days[weekday] : matching.length / Math.max(1, totalDays));
+    const count = matching.filter(order => dayDate(zaDate(order.time)).getUTCDay() === weekday).reduce((total,order)=>total+(order.servingWeight??1),0);
+    return sum + (days[weekday] ? count / days[weekday] : matching.reduce((total,order)=>total+(order.servingWeight??1),0) / Math.max(1, totalDays));
   }, 0);
   const forecast = estimate(history);
   const items = stock.flatMap(item => {
-    const entries = item.subItems ? item.subItems.map(sub => ({ ...sub, demand: estimate(history.filter(order => (typeof order.flavour === 'object' ? order.flavour.id === sub.id : order.flavour === sub.name))) * (usage.flavours[sub.id] ?? 0), unit: 'boxes', packSize: 1 }))
+    const entries = item.subItems ? item.subItems.map(sub => ({ ...sub, demand: estimate(history.map(order=>({...order,servingWeight:order.flavour?.id===sub.id?1:flavourServing(order.flavour,sub.name)})).filter(order=>order.servingWeight>0)) * (usage.flavours[sub.id] ?? 0), unit: 'boxes', packSize: 1 }))
       : usage[item.name] ? [{ ...item, demand: forecast * usage[item.name], packSize: packs[item.name]?.size ?? 1 }] : [];
     return entries.map(entry => {
       const needed = Math.ceil(Math.max(0, entry.demand) * 1000 - 1e-7) / 1000;

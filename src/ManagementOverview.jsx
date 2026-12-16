@@ -8,7 +8,7 @@ import { fetchOrdersByDateRange } from './db';
 import { periodDays, previousPeriod, periodRecords, performance, changeLabel } from './overviewModel';
 
 const money=value=>`R${Number(value).toLocaleString('en-ZA',{maximumFractionDigits:0})}`;
-const photo={lk:'lady-killer.webp',mc:'cream-mint.webp',bn:'berlin-nights.jpg',gm:'gum-mint.webp',jk:'joker.jpg',hh:'honey-hunter.jpg'};
+const photo={lk:'lady-killer.webp',mc:'cream-mint.webp',bn:'berlin-nights.jpg',gm:'gum-mint.webp',jk:'joker.jpg',hh:'honey-hunter.jpg',l66:'love-66.png',sm:'sheik-money.png'};
 export default function ManagementOverview({orders,expenses,from,to,timeFrom,timeTo,loading,manualSales=[]}) {
   const [comparison,setComparison]=useState({key:'',orders:null});
   const previous=previousPeriod(from,to);

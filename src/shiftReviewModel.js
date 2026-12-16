@@ -1,3 +1,4 @@
+import {flavourServing} from './flavours.js';
 const round=value=>Math.round((value+Number.EPSILON)*1000)/1000;
 const nameKey=value=>String(value??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 export function sortReviewFlavours(rows) {
@@ -30,7 +31,7 @@ export function buildShiftReview({start,end,lines,orders,movements=[],receipts=[
  };
  const flavours=lines.filter(item=>item.flavour).map(item=>{
   const counts=usage(item);
-  const recorded=sales.filter(order=>nameKey(typeof order.flavour==='object'?order.flavour.name:order.flavour)===nameKey(item.name)).length;
+  const recorded=sales.reduce((total,order)=>total+flavourServing(order.flavour,item.name),0);
   const low=counts.used===null||counts.used<0?null:round(counts.used*3),high=low===null?null:round(counts.used*3.5);
   return {key:item.key,name:item.name,...counts,recorded,low,high,status:low===null?'Check counts':!counts.reliable?'Estimate only':recorded>=low-0.001&&recorded<=high+0.001?'Within range':'Review difference'};
  });
