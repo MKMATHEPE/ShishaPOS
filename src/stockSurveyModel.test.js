@@ -33,3 +33,11 @@ test('coal boxes convert to pieces for both pack sizes and retain exact loose pi
  assert.deepEqual(surveyDraft(lines),{'9':'','10':'','11':'','12':'2'});
  assert.deepEqual(countPayload(lines,{'9':'17','10':'16','11':'15','12':'2'}),{'9':17,'10':16,'11':15,'12':2});
  });
+
+test('skipped counts retain the baseline while explicit zero and new counts are saved',async()=>{
+ const {retainedCountDraft}=await import('./stockSurveyModel.js');
+ const lines=[{key:'a',name:'Mint',quantity:1.5},{key:'b',name:'Coal',quantity:36},{key:'c',name:'Kops',quantity:18},{key:'d',name:'Rotas',quantity:17}];
+ assert.deepEqual(countPayload(lines,retainedCountDraft(lines,{a:'',b:'0',c:'16'})),{a:1.5,b:0,c:16,d:17});
+ assert.deepEqual(countPayload(lines,retainedCountDraft(lines,{})),{a:1.5,b:36,c:18,d:17});
+ assert.throws(()=>countPayload(lines,retainedCountDraft(lines,{a:'bad'})),/Mint/);
+});

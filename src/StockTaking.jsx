@@ -1,5 +1,5 @@
 import StockSurvey from './StockSurvey.jsx';
-import {surveyDraft,isRemainingStockItem,remainingStockName} from './stockSurveyModel.js';
+import {surveyDraft,retainedCountDraft,isRemainingStockItem,remainingStockName} from './stockSurveyModel.js';
 import {createPortal} from 'react-dom';
 import { formHasChanges } from './formDirty.js';
 import { confirmDiscard, useUnsavedChanges } from "./unsavedChanges";
@@ -55,7 +55,7 @@ export default function StockTaking({ stock, refreshStock, pendingOrders, isAdmi
     saveRunning.current = true;
     setBusy(true); setMessage('');
     try {
-      const counts = countPayload(baseline, draft);
+      const counts = countPayload(baseline, retainedCountDraft(baseline,draft));
       const expected = Object.fromEntries(baseline.map(item => [item.key, item.quantity]));
       const { data, error } = await supabase.rpc('record_pos_stocktake', { action: mode, counts, expected_counts: expected, closing_note: '' });
       if (error) throw error;

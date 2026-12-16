@@ -20,3 +20,5 @@ export function coalPieces(full,loose,size) {
  if(total>10000000)throw new Error('Coal count is too large.');
  return String(total);
 }
+
+export function retainedCountDraft(lines,draft) {return Object.fromEntries(lines.map(item=>[item.key,draft[item.key]===''||draft[item.key]==null?String(item.quantity):draft[item.key]]));}
