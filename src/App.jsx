@@ -350,6 +350,7 @@ export default function App() {
   const [managerCurrentOrders, setManagerCurrentOrders] = useState([]);
   const [stockTakingActionsHost,setStockTakingActionsHost]=useState(null);
   const [stockCounting,setStockCounting]=useState(false);
+  const [stockCountReset,setStockCountReset] = useState(0);
   const [unreturnedPipes, setUnreturnedPipes] = useState([]);
   const [returnPeriod,setReturnPeriod] = useState("current");
   const [prices, setPrices] = useState(() => readSellingCache()?.prices ?? DEFAULT_PRICES);
@@ -375,7 +376,9 @@ export default function App() {
   const [stockCategory, setStockCategory] = useState("Attention");
   const [stockView, updateStockView] = useState("overview");
   const setStockView = async view => {
-    if (view === stockView || !await confirmDiscard()) return;
+    if (view === stockView && !stockCounting) return;
+    if (!await confirmDiscard()) return;
+    if (stockCounting) { setStockCountReset(value=>value+1); setStockCounting(false); }
     updateStockView(view);
   };
   const [editingEquipmentId, setEditingEquipmentId] = useState(null);
@@ -1511,7 +1514,7 @@ export default function App() {
                 </div>
                 <div className="stock-record-action-slot" ref={setStockTakingActionsHost}/></div>
                 <div role="tabpanel" id="stock-taking" aria-labelledby="stock-tab-taking" style={{ display: !isAdmin || stockView === "taking" ? "block" : "none" }}>
-                <StockTaking onCountingChange={setStockCounting} actionsHost={stockTakingActionsHost} showRecordAction={!isAdmin || stockView==="taking"} isAdmin={isAdmin} stock={stock} pendingOrders={pendingOrderCount} refreshStock={async () => {
+                <StockTaking key={stockCountReset} onCountingChange={setStockCounting} actionsHost={stockTakingActionsHost} showRecordAction={!isAdmin || stockView==="taking"} isAdmin={isAdmin} stock={stock} pendingOrders={pendingOrderCount} refreshStock={async () => {
                   const latest = await fetchStock();
                   if (latest) setStock(latest);
                   return latest;

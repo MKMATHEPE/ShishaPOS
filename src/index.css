@@ -1499,7 +1499,7 @@ html[data-theme="dark"] .stock-record-action-slot .record-stock-inline { color:v
 .survey-stepper { display:flex; align-items:stretch; gap:8px; }
 .survey-stepper input { flex:1; width:80px; min-width:0; text-align:center; }
 .survey-stepper button { min-width:44px; font-size:20px; }
-.survey-fractions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.survey-fractions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
 .survey-fractions button { display:flex; flex-direction:column; align-items:center; gap:5px; }
 .survey-fractions button[aria-pressed="true"] { border-color:#75c99a; box-shadow:inset 0 0 0 1px #75c99a; }
 .survey-total { display:flex; justify-content:space-between; gap:8px; padding:12px 0; margin-top:12px; border-top:1px solid var(--cp-line); font-size:14px; }
