@@ -41,3 +41,15 @@ test('skipped counts retain the baseline while explicit zero and new counts are 
  assert.deepEqual(countPayload(lines,retainedCountDraft(lines,{})),{a:1.5,b:36,c:18,d:17});
  assert.throws(()=>countPayload(lines,retainedCountDraft(lines,{a:'bad'})),/Mint/);
 });
+
+test('tapping a selected part clears the fraction and preserves full boxes',async()=>{
+ const {toggleBoxPart}=await import('./stockSurveyModel.js');
+ for(const part of [1/3,1/2,2/3,3/4]) {
+  const selected=toggleBoxPart('2',part);
+  assert.equal(boxCount(selected).part,part);
+  assert.equal(toggleBoxPart(selected,part),'2');
+ }
+ assert.equal(toggleBoxPart('1.5',3/4),'1.75');
+ assert.equal(toggleBoxPart('',1/2),'0.5');
+ assert.equal(toggleBoxPart('0.5',1/2),'0');
+});

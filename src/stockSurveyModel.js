@@ -22,3 +22,8 @@ export function coalPieces(full,loose,size) {
 }
 
 export function retainedCountDraft(lines,draft) {return Object.fromEntries(lines.map(item=>[item.key,draft[item.key]===''||draft[item.key]==null?String(item.quantity):draft[item.key]]));}
+
+export function toggleBoxPart(raw,selectedPart) {
+ const {full,part}=boxCount(raw);
+ return boxValue(full,validCount(raw)&&part===selectedPart?0:selectedPart);
+}
