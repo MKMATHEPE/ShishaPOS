@@ -5,21 +5,22 @@ import SalesPerformance from './SalesPerformance.jsx';
 import MonthlyWeeks from './MonthlyWeeks.jsx';
 import { useEffect, useState } from 'react';
 import { fetchOrdersByDateRange } from './db';
-import { periodDays, previousPeriod, periodRecords, performance, changeLabel } from './overviewModel';
+import { customBounds, periodDays, previousPeriod, periodRecords, performance, changeLabel } from './overviewModel';
 
 const money=value=>`R${Number(value).toLocaleString('en-ZA',{maximumFractionDigits:0})}`;
 const photo={lk:'lady-killer.webp',mc:'cream-mint.webp',bn:'berlin-nights.jpg',gm:'gum-mint.webp',jk:'joker.jpg',hh:'honey-hunter.jpg',l66:'love-66.png',sm:'sheik-money.png'};
-export default function ManagementOverview({orders,expenses,from,to,timeFrom,timeTo,loading,manualSales=[]}) {
+export default function ManagementOverview({orders,expenses,from,to,timeFrom,timeTo,custom=false,loading,manualSales=[]}) {
   const [comparison,setComparison]=useState({key:'',orders:null});
   const previous=previousPeriod(from,to);
-  const key=`${previous.from}/${previous.to}`;
+  const bounds=custom?customBounds(previous.from,previous.to,timeFrom,timeTo):tradingBounds(previous.from,previous.to);
+  const key=`${bounds.from}/${bounds.to}`;
   useEffect(()=>{
     let alive=true;
-    fetchOrdersByDateRange(tradingBounds(previous.from,previous.to).from,tradingBounds(previous.from,previous.to).to).then(rows=>{if(alive)setComparison({key,orders:rows});}).catch(()=>{if(alive)recordDiagnostic("error","comparison_load_failed");});
+    fetchOrdersByDateRange(bounds.from,bounds.to).then(rows=>{if(alive)setComparison({key,orders:rows});}).catch(()=>{if(alive)recordDiagnostic("error","comparison_load_failed");});
     return ()=>{alive=false;};
-  },[key,previous.from,previous.to]);
-  const current=periodRecords(orders,from,to,timeFrom,timeTo);
-  const prior=comparison.key===key&&comparison.orders?periodRecords(comparison.orders,previous.from,previous.to,timeFrom,timeTo):null;
+  },[key,bounds.from,bounds.to]);
+  const current=periodRecords(orders,from,to,timeFrom,timeTo,custom);
+  const prior=comparison.key===key&&comparison.orders?periodRecords(comparison.orders,previous.from,previous.to,timeFrom,timeTo,custom):null;
   const metrics=performance(current), before=prior?performance(prior):null;
   const cashOrders=current.filter(order=>order.payment==="cash").length;
   const cardOrders=current.filter(order=>order.payment==="card").length;
@@ -29,8 +30,8 @@ export default function ManagementOverview({orders,expenses,from,to,timeFrom,tim
   const refills=current.filter(order=>order.type==='refill');
   const newPipeAmount=newPipes.reduce((sum,order)=>sum+Number(order.price||0),0);
   const refillAmount=refills.reduce((sum,order)=>sum+Number(order.price||0),0);
-  const spent=periodRecords(expenses,from,to,timeFrom,timeTo).reduce((s,e)=>s+Number(e.amount),0);
-  const priorSpent=periodRecords(expenses,previous.from,previous.to,timeFrom,timeTo).reduce((s,e)=>s+Number(e.amount),0);
+  const spent=periodRecords(expenses,from,to,timeFrom,timeTo,custom).reduce((s,e)=>s+Number(e.amount),0);
+  const priorSpent=periodRecords(expenses,previous.from,previous.to,timeFrom,timeTo,custom).reduce((s,e)=>s+Number(e.amount),0);
   const days=periodDays(from,to);
   const flavours=Object.values(current.reduce((all,o)=>{
     const id=o.flavour?.id??o.flavour,name=o.flavour?.name??String(o.flavour??'Unknown');

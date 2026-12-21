@@ -4,6 +4,19 @@ import {useEffect,useRef,useState} from 'react';
 import {calendarDays,moveCalendar,orderedDates,calendarSales} from './calendarModel.js';
 const pad=value=>String(value).padStart(2,'0');
 const formatDate=date=>new Date(`${date}T12:00:00+02:00`).toLocaleDateString('en-ZA',{day:'2-digit',month:'short',year:'numeric'});
+function TimePart({label,value,max,onChange}) {
+  const [draft,setDraft]=useState(null);
+  return <input aria-label={label} type="text" inputMode="numeric" maxLength={2}
+    value={draft??value} onFocus={event=>event.target.select()}
+    onChange={event=>{
+      const next=event.target.value;
+      if(!/^[0-9]{0,2}$/.test(next)||Number(next)>max)return;
+      setDraft(next);
+      if(next)onChange(pad(Number(next)));
+    }}
+    onBlur={()=>setDraft(null)}
+    onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();event.currentTarget.blur();}}}/>;
+}
 function Calendar({date,time,today,title,onDate,onTime}) {
   const [month,setMonth]=useState(date.slice(0,7));
   const [sales,setSales]=useState({month:'',counts:new Map(),best:new Set()});
@@ -22,7 +35,7 @@ function Calendar({date,time,today,title,onDate,onTime}) {
   return <div className="calendar-time-popup" role="dialog" aria-label={`${title} calendar and time`}>
     <header><button type="button" aria-label="Previous month" onClick={()=>setMonth(moveCalendar(month,-1))}>‹</button><label><span className="calendar-month-title">{new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-ZA',{month:'long',year:'numeric',timeZone:'UTC'})}</span><input aria-label="Calendar month" type="month" value={month} max={maxMonth} onChange={e=>{if(e.target.value&&e.target.value<=maxMonth)setMonth(e.target.value);}}/></label><button type="button" aria-label="Next month" disabled={month>=maxMonth} onClick={()=>setMonth(moveCalendar(month,1))}>›</button></header>
     <div className="calendar-day-grid">{['S','M','T','W','T','F','S'].map((label,index)=><span key={index} aria-hidden="true">{label}</span>)}{calendarDays(month).map(day=><button type="button" key={day} disabled={day>today} aria-label={`${formatDate(day)}${hasSales(day)?`, ${sales.counts.get(day)} orders${isBest(day)?', busiest day':''}`:''}`} aria-pressed={day===date} className={day.slice(0,7)!==month?'outside-month':''} onClick={()=>onDate(day)}>{Number(day.slice(-2))}{hasSales(day)&&<i className={`calendar-sales-dot${isBest(day)?' is-best':''}`} aria-hidden="true"/>}</button>)}</div>
-    <footer><span aria-hidden="true">◷</span><input aria-label={`${title} hour`} type="number" min="0" max="23" step="1" value={hour} onChange={e=>{const n=e.target.value;if(/^\d{1,2}$/.test(n)&&Number(n)>=0&&Number(n)<=23)onTime(`${pad(Number(n))}:${minute}`);}}/><span>:</span><input aria-label={`${title} minute`} type="number" min="0" max="59" step="1" value={minute} onChange={e=>{const n=e.target.value;if(/^\d{1,2}$/.test(n)&&Number(n)>=0&&Number(n)<=59)onTime(`${hour}:${pad(Number(n))}`);}}/><button type="button" onClick={()=>{setMonth(maxMonth);onDate(today);}}>Today</button></footer>
+    <footer><span aria-hidden="true">◷</span><TimePart label={`${title} hour`} value={hour} max={23} onChange={h=>onTime(`${h}:${minute}`)}/><span>:</span><TimePart label={`${title} minute`} value={minute} max={59} onChange={m=>onTime(`${hour}:${m}`)}/><button type="button" onClick={()=>{setMonth(maxMonth);onDate(today);}}>Today</button></footer>
   </div>;
 }
 export default function CalendarTimeRange({from,to,timeFrom,timeTo,today,onChange}) {

@@ -4,7 +4,7 @@ import CalendarTimeRange from './CalendarTimeRange.jsx';
 import {pipeReturns} from './pipeReturns.js';
 import {tradingDay,tradingBounds} from './tradingDay.js';
 import MissingSales from './MissingSales.jsx';
-import {periodRecords,performance as salesPerformance} from './overviewModel.js';
+import {zaDay,customBounds,periodRecords,performance as salesPerformance} from './overviewModel.js';
 import ShiftReview from './ShiftReview.jsx';
 import PriceSettings from './PriceSettings.jsx';
 import ProfitPartnerSettings from './ProfitPartnerSettings.jsx';
@@ -711,12 +711,14 @@ export default function App() {
   // Fetch orders when the management date/time range changes
   useEffect(() => {
     const todayStr = workingDay;
-    if (managementDateFrom === todayStr && managementDateTo === todayStr) {
+    if (managementPreset!=="Custom" && managementDateFrom === todayStr && managementDateTo === todayStr) {
       return; // today is filtered client-side from live orders
     }
     if (!supabase) return;
     const loadingTimer = setTimeout(() => setManagementLoading(true), 0);
-    const {from,to}=tradingBounds(managementDateFrom,managementDateTo);
+    const {from,to}=managementPreset==="Custom"
+      ? customBounds(managementDateFrom,managementDateTo,managementTimeFrom,managementTimeTo)
+      : tradingBounds(managementDateFrom,managementDateTo);
     let alive = true;
     runBackgroundTask(async () => {
       try {
@@ -729,7 +731,7 @@ export default function App() {
       }
     }, "management_history_failed", recordDiagnostic);
     return () => { alive = false; clearTimeout(loadingTimer); };
-  }, [managementDateFrom, managementDateTo, managementTimeFrom, managementTimeTo,workingDay]);
+  }, [managementDateFrom, managementDateTo, managementTimeFrom, managementTimeTo,workingDay,managementPreset]);
 
   const pendingSales = orders.filter(order => order.pendingSync);
   const offlineEstimate = estimatedStock(stock, pendingSales);
@@ -1211,18 +1213,14 @@ export default function App() {
 
           {visibleTab === "management" && (() => {
             const todayStr = workingDay;
-            const isViewingToday = managementDateFrom === todayStr && managementDateTo === todayStr;
-            const displayOrders = periodRecords(isViewingToday?orders:managementOrders,managementDateFrom,managementDateTo,managementTimeFrom,managementTimeTo);
+            const isViewingToday = managementPreset!=="Custom" && managementDateFrom === todayStr && managementDateTo === todayStr;
+            const displayOrders = periodRecords(isViewingToday?orders:managementOrders,managementDateFrom,managementDateTo,managementTimeFrom,managementTimeTo,managementPreset==="Custom");
             const displayTotals = displayOrders.reduce((acc, o) => {
               acc.gross += o.price;
               if (o.payment === "card") acc.card += o.price; else acc.cash += o.price;
               return acc;
             }, { gross: 0, card: 0, cash: 0 });
-            const displayExpenses = expenses.filter(e => {
-              const d = new Date(e.time);
-              const eDate = [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
-              return eDate >= managementDateFrom && eDate <= managementDateTo;
-            });
+            const displayExpenses = periodRecords(expenses,managementDateFrom,managementDateTo,managementTimeFrom,managementTimeTo,managementPreset==="Custom");
             const mgmtDateLabel = isViewingToday ? todayLabel
               : managementDateFrom === managementDateTo ? formatSessionDate(managementDateFrom)
               : `${formatSessionDate(managementDateFrom)} – ${formatSessionDate(managementDateTo)}`;
@@ -1241,7 +1239,7 @@ export default function App() {
                   }} style={{ border: "1px solid rgba(10,10,10,0.08)", background: active ? "#0a0a0a" : "rgba(255,255,255,0.7)", color: active ? "#fff" : "#6c6a65", borderRadius: 10, padding: "9px 4px", fontSize: 10, fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>{preset}</button>;
                 })}
               </div>
-              {managementPreset === "Custom" && <CalendarTimeRange from={managementDateFrom} to={managementDateTo} timeFrom={managementTimeFrom} timeTo={managementTimeTo} today={todayStr} onChange={async range=>{
+              {managementPreset === "Custom" && <CalendarTimeRange from={managementDateFrom} to={managementDateTo} timeFrom={managementTimeFrom} timeTo={managementTimeTo} today={zaDay(currentMinute)} onChange={async range=>{
                 if(!await confirmDiscard())return false;
                 setManagementDateFrom(range.from);setManagementDateTo(range.to);setManagementTimeFrom(range.timeFrom);setManagementTimeTo(range.timeTo);
                 return true;
@@ -1268,7 +1266,7 @@ export default function App() {
                     setExpenses(latest); setFinanceJournal(journal);
                   }}
                   revenue={displayTotals.gross}
-                  recordedRevenue={salesPerformance(periodRecords(displayOrders,managementDateFrom,managementDateTo,managementTimeFrom,managementTimeTo)).revenue}
+                  recordedRevenue={salesPerformance(periodRecords(displayOrders,managementDateFrom,managementDateTo,managementTimeFrom,managementTimeTo,managementPreset==="Custom")).revenue}
                   journal={financeJournal}
                   periodLabel={mgmtDateLabel}
                   dateFrom={managementDateFrom}
@@ -1317,7 +1315,7 @@ export default function App() {
                     if (await setFinanceLock(date)) setFinanceJournal(current => ({ ...current, lockedThrough: date || null }));
                   }}
                 />
-              ) : <ManagementOverview manualSales={financeJournal.manualSales ?? []} orders={displayOrders} expenses={expenses} from={managementDateFrom} to={managementDateTo} timeFrom={managementTimeFrom} timeTo={managementTimeTo} loading={managementLoading} />}
+              ) : <ManagementOverview custom={managementPreset==="Custom"} manualSales={financeJournal.manualSales ?? []} orders={displayOrders} expenses={expenses} from={managementDateFrom} to={managementDateTo} timeFrom={managementTimeFrom} timeTo={managementTimeTo} loading={managementLoading} />}
 
             </div>
             );
